@@ -93,11 +93,13 @@ struct LivingBackdrop: View {
     var body: some View {
         // Drawn small and scaled up as a picture: full size, a track change hitched 137–159 ms/s, this 5–62.
         GeometryReader { proxy in
+            // A texel of bleed past each edge: scaled up, the outer texels fade into what is under them.
             mesh
-                .frame(width: 64, height: 40)
+                .frame(width: 66, height: 42)
                 .drawingGroup()
                 .scaleEffect(x: proxy.size.width / 64, y: proxy.size.height / 40)
                 .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
         }
             .onAppear {
                 guard !reduceMotion else { return }

@@ -13,8 +13,6 @@ final class FullPlayerPresenter {
     @ObservationIgnored weak var pillArtwork: NSView?
     /// That cover in the player's own top-down space, read off AppKit when opening and closing.
     private(set) var origin: CGRect?
-    /// The window's close light in the player's own top-down space; the player's close button mirrors it.
-    private(set) var closeLight: CGRect? { didSet { placeClose() } }
     // Written by the player: the button lives in a host of its own, but whether the controls show is the view's call.
     var closeVisible = false
 
@@ -23,7 +21,7 @@ final class FullPlayerPresenter {
 
     @ObservationIgnored private var host: NSView?
     // Above the titlebar, unlike the player: under it, the toolbar's title took the button's clicks.
-    @ObservationIgnored private var closeHost: NSView?
+    @ObservationIgnored private var closeHost: NSHostingView<FullPlayerCloseButton>?
     @ObservationIgnored private weak var window: NSWindow?
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     @ObservationIgnored private let chrome = TitlebarChrome()
@@ -97,12 +95,9 @@ final class FullPlayerPresenter {
         closeHost.sizingOptions = []
         // Sitting in the titlebar, it was handed the bar's height as safe area and drew the button below itself.
         closeHost.safeAreaRegions = []
-        closeHost.autoresizingMask = [.minXMargin, frame.isFlipped ? .maxYMargin : .minYMargin]
-        frame.addSubview(closeHost, positioned: .above, relativeTo: nil)
         self.closeHost = closeHost
         chrome.hide(in: window)
-        locateCloseLight()
-        placeClose()
+        mountClose()
 
         // Left by the green button or the system's own shortcut: nothing for closing to undo.
         observers.append(NotificationCenter.default.addObserver(
@@ -110,8 +105,13 @@ final class FullPlayerPresenter {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.tookFullScreen = false
-                self?.locateCloseLight()
+                self?.mountClose()
             }
+        })
+        observers.append(NotificationCenter.default.addObserver(
+            forName: NSWindow.didEnterFullScreenNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.mountClose() }
         })
 
         isShown = true
@@ -122,29 +122,25 @@ final class FullPlayerPresenter {
         origin = pillArtworkInHost()
     }
 
-    /// Through the screen: in full screen the lights live in a window of their own, above this one.
-    private func locateCloseLight() {
-        guard let host, let hostWindow = host.window,
-              let light = window?.standardWindowButton(.closeButton), let lightWindow = light.window,
-              lightWindow.isVisible else {
-            closeLight = nil
-            return
+    // Beside the traffic lights, in their window: in full screen that is the toolbar's own, and it takes every click in its band.
+    private func mountClose() {
+        guard let closeHost, let window else { return }
+        let light = window.standardWindowButton(.closeButton)
+        guard let bar = (light?.window ?? window).contentView.map({ $0.superview ?? $0 }) else { return }
+        if closeHost.superview !== bar {
+            closeHost.removeFromSuperview()
+            bar.addSubview(closeHost, positioned: .above, relativeTo: nil)
         }
-        let lit = lightWindow.convertToScreen(light.convert(light.bounds, to: nil))
-        let area = hostWindow.convertToScreen(host.convert(host.bounds, to: nil))
-        let rect = CGRect(x: lit.minX - area.minX, y: area.maxY - lit.maxY, width: lit.width, height: lit.height)
-        // A full-screen bar tucked away above the screen leaves the lights nowhere to line up with.
-        closeLight = rect.minY >= 0 && rect.maxY <= area.height ? rect : nil
-    }
-
-    // The corner opposite the traffic lights: centred on their line, as far in from the side as from the top.
-    private func placeClose() {
-        guard let host, let closeHost else { return }
+        closeHost.autoresizingMask = [.minXMargin, bar.isFlipped ? .maxYMargin : .minYMargin]
         let side = FullPlayerCloseButton.side
-        let inset = closeLight.map { $0.midY - side / 2 } ?? 14
-        let area = host.frame
-        let y = host.superview?.isFlipped == true ? area.minY + inset : area.maxY - inset - side
-        closeHost.frame = CGRect(x: area.maxX - inset - side, y: y, width: side, height: side)
+        // The corner opposite the lights: centred on their line, as far in from the side as from the top.
+        var inset: CGFloat = 14
+        if let light, light.window === bar.window {
+            let lit = bar.convert(light.bounds, from: light)
+            inset = (bar.isFlipped ? lit.midY : bar.bounds.maxY - lit.midY) - side / 2
+        }
+        let y = bar.isFlipped ? inset : bar.bounds.maxY - inset - side
+        closeHost.frame = CGRect(x: bar.bounds.maxX - inset - side, y: y, width: side, height: side)
     }
 
     /// Through the window: SwiftUI's spaces differ between the shell's hosting view and this one.
