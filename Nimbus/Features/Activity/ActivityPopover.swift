@@ -75,11 +75,6 @@ struct ActivityRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            Circle()
-                .fill(.tint)
-                .frame(width: 6, height: 6)
-                .opacity(isNew ? 1 : 0)
-
             Artwork(activity.user, size: .thumb)
                 .frame(width: 40, height: 40)
                 .clipShape(Circle())
@@ -106,6 +101,14 @@ struct ActivityRow: View {
         }
         .padding(.horizontal, Self.inset)
         .padding(.vertical, 8)
+        // In the margin, as Mail marks unread: a column of its own pushed every face off the title's line.
+        .overlay(alignment: .leading) {
+            Circle()
+                .fill(.tint)
+                .frame(width: 6, height: 6)
+                .padding(.leading, 2)
+                .opacity(isNew ? 1 : 0)
+        }
         .background {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color.primary.opacity(hovering ? 0.06 : 0))
