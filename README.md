@@ -22,7 +22,8 @@ macOS 26 or later, Apple Silicon. [Other ways to install](#installing).
   with the tempo, the way sped-up and slowed edits sound.
 - **Plays without the gap.** Two decks with the next track warmed up ahead of time, so a change of
   track lands in tens of milliseconds instead of a second and a half.
-- **A queue you can rearrange**, with drag and drop, and a player that stays out of the way.
+- **Drag tracks anywhere** — from any list into the queue at the spot you choose, onto Likes, into a
+  playlist, or into another app as a link.
 - **Play on Chromecast and AirPlay.** A Chromecast streams the track itself through SoundCloud's
   own receiver, while Nimbus keeps the queue, the volume and the speed.
 - **The waveform, with its comments** — faces sit on the second they were written at, the way the
@@ -31,6 +32,8 @@ macOS 26 or later, Apple Silicon. [Other ways to install](#installing).
   play lands in your SoundCloud history, as it does from the website.
 - **Your own playlists** — create, edit, reorder by drag and delete them, and add any track from
   its menu.
+- **A library you can sort through** — playlists, albums and stations as a grid or a list, sorted and
+  filtered; History by day, with the sets and artists you last played from on top.
 - **Activity** — who followed you and who liked, reposted or commented on your uploads, behind a
   bell in the toolbar, with Follow Back on a new follower and an optional banner.
 - **Moves like a Mac app.** Back and forward with a swipe, the way Finder does; lists that stay
@@ -40,10 +43,10 @@ macOS 26 or later, Apple Silicon. [Other ways to install](#installing).
   own; the queue, the track and the page you were on come back after a restart, and a page you
   open again comes back instantly instead of loading over.
 - **SoundCloud links open in the app** — in descriptions, in a pasted search, `on.soundcloud.com`
-  share links included.
+  share links included — and from other apps through Services › Open in Nimbus.
 - **Instant search** across everything you have already browsed, while SoundCloud's own results
   load in. With the field empty, each genre's trending playlist is there to browse.
-- **Now Playing and the media keys**, because it is a Mac app.
+- **Now Playing, the media keys and a Dock menu**, because it is a Mac app.
 
 Go+ and region-locked tracks are marked and skipped, as they are on the site.
 
