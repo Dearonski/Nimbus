@@ -1,3 +1,4 @@
+import Nuke
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -42,9 +43,26 @@ extension View {
 private struct TrackDragPreview: View {
     let track: SCTrack
 
+    // The preview is photographed once, as the drag starts: a cover that loads by itself is always too late for it.
+    private var loadedCover: NSImage? {
+        [ArtworkSize.thumb, .mid, .hero].lazy
+            .compactMap { track.coverURL.liveArtwork.scArtwork($0) }
+            .compactMap { ImagePipeline.shared.cache[ImageRequest(url: $0)]?.image }
+            .first
+    }
+
+    @ViewBuilder
+    private var cover: some View {
+        if let loadedCover {
+            Image(nsImage: loadedCover).resizable().aspectRatio(contentMode: .fill)
+        } else {
+            SCGradient(index: SCGradient.index(for: track.id))
+        }
+    }
+
     var body: some View {
         HStack(spacing: 8) {
-            Artwork(track, size: .thumb)
+            cover
                 .frame(width: 32, height: 32)
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             VStack(alignment: .leading, spacing: 1) {
