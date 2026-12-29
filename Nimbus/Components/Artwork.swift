@@ -1,5 +1,6 @@
 import Nuke
 import NukeUI
+import os
 import SwiftUI
 
 enum ArtworkSize: String {
@@ -23,6 +24,13 @@ struct Artwork: View {
     let url: URL?
     var placeholderOpacity: Double = 0.15
     var fallback: ArtworkFallback = .tint(0.15)
+
+    @State private var failures = 0
+    @State private var retries = 0
+
+    // A view kept on screen never asks again by itself: one dropped connection left its cover blank for good.
+    private static let retryDelays: [Duration] = [.seconds(2), .seconds(8), .seconds(30)]
+    private static let log = Logger(subsystem: "io.github.dearonski.Nimbus", category: "artwork")
 
     init(url: URL?, placeholderOpacity: Double = 0.15) {
         self.url = url
@@ -70,7 +78,18 @@ struct Artwork: View {
                     Color.secondary.opacity(placeholderOpacity)
                 }
             }
-            .onCompletion { DeadArtwork.record($0, for: url) }
+            .onCompletion { result in
+                DeadArtwork.record(result, for: url)
+                guard case .failure(let error) = result, !DeadArtwork.contains(url) else { return }
+                Self.log.error("\(url.path, privacy: .public) attempt \(failures + 1): \(error, privacy: .public)")
+                failures += 1
+            }
+            .id(retries)
+            .task(id: failures) {
+                guard failures > retries, failures <= Self.retryDelays.count else { return }
+                try? await Task.sleep(for: Self.retryDelays[failures - 1])
+                if !Task.isCancelled { retries = failures }
+            }
         } else {
             placeholder
         }
