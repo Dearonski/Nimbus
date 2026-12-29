@@ -14,6 +14,19 @@ struct ProfileListView: View {
     private var isLoading: Bool { users?.isLoading == true || likes?.isLoading == true }
     private var hasRows: Bool { !(users?.items.isEmpty ?? true) || !(likes?.items.isEmpty ?? true) }
 
+    private var phase: ListPhase {
+        ListPhase(isEmpty: !hasRows, isLoading: isLoading, error: users?.firstPageError ?? likes?.firstPageError,
+                  wasAsked: page?.wasAsked == true)
+    }
+
+    private var expected: Int? {
+        switch list {
+        case .followers(let user): user.followersCount
+        case .following(let user): user.followingsCount
+        case .likes: nil
+        }
+    }
+
     private var likedTracks: [SCTrack] {
         (likes?.items ?? []).compactMap { if case .track(let track) = $0.content { track } else { nil } }
     }
@@ -26,17 +39,19 @@ struct ProfileListView: View {
             case .followers, .following:
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 20) {
-                        userGrid
-                        if let users { ListPaging(users).footer }
+                        if phase == .loading {
+                            ArtistCirclesSkeleton(count: ArtistCirclesSkeleton.count(expecting: expected))
+                        } else {
+                            userGrid
+                            if let users { ListPaging(users).footer }
+                        }
                     }
                     .padding(.horizontal, gutter)
                     .padding(.vertical, 20)
                 }
             }
         }
-        .listStatus(ListPhase(isEmpty: !hasRows, isLoading: isLoading,
-                              error: users?.firstPageError ?? likes?.firstPageError,
-                              wasAsked: page?.wasAsked == true),
+        .listStatus(phase,
                     retry: { Task { await users?.loadMore(); await likes?.loadMore() } }) {
             ContentUnavailableView("Nothing here", systemImage: "person.2",
                                    description: Text("\(list.user.username) has no \(list.title.lowercased()) yet."))
@@ -70,7 +85,8 @@ struct ProfileListView: View {
                               insets: NSEdgeInsets(top: 20, left: gutter, bottom: 20, right: gutter),
                               spacing: 20,
                               bottomReserve: PlayerPill.reservedHeight,
-                              paging: likes.map { ListPaging($0) },
+                              paging: (likes.map { ListPaging($0) } ?? ListPaging(isLoading: true))
+                                  .standingIn(.posts(metrics: metrics), while: phase == .loading),
                               onPrefetch: { items in
                                   LikeCard.warm(items.compactMap {
                                       if case .track(let track) = $0.content { track } else { nil }

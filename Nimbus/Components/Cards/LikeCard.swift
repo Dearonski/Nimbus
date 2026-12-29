@@ -106,18 +106,18 @@ struct LikeCard: View {
                       isCurrent: isCurrent,
                       comments: comments.comments(for: track),
                       onScrub: scrub)
-            .frame(height: waveHeight)
+            .frame(height: Self.waveHeight(metrics))
             .lockedLook(track)
             .allowsHitTesting(track.isPlayable)
     }
 
     // The wave takes what the cover leaves, so the column ends level with it.
-    private var waveHeight: CGFloat {
-        metrics.listArtwork - Self.titleHeight - Self.actionHeight - PostCardLayout.spacing * 2
+    static func waveHeight(_ metrics: ContentMetrics) -> CGFloat {
+        metrics.listArtwork - titleHeight - actionHeight - PostCardLayout.spacing * 2
     }
 
-    private static let titleHeight: CGFloat = 40
-    private static let actionHeight: CGFloat = 24
+    static let titleHeight: CGFloat = 40
+    static let actionHeight: CGFloat = 24
 
     private var actionRow: some View {
         HStack(spacing: 8) {

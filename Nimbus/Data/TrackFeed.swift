@@ -41,6 +41,8 @@ final class TrackFeed {
     private let name: String
     private let ttl: Duration
     private let pages: Pager<SCTrack>
+    // Hands over what a page says beside its tracks, such as History's play times.
+    @ObservationIgnored let tap: PageTap
     /// Rows cached from a previous run, shown until the network answers.
     private let cached: () async -> [SCTrack]
     @ObservationIgnored private var edits = 0
@@ -58,9 +60,19 @@ final class TrackFeed {
         self.name = name
         self.ttl = ttl
         self.cached = cached
+        let tap = PageTap()
+        self.tap = tap
         pages = Pager(
-            first: { try await Self.page(firstPage()) },
-            next: { try await Self.page(api.page(after: $0)) })
+            first: {
+                let page = try await firstPage()
+                tap.onItems(page.collection)
+                return Self.page(page)
+            },
+            next: {
+                let page: SCTrackLikesPage = try await api.page(after: $0)
+                tap.onItems(page.collection)
+                return Self.page(page)
+            })
         pages.onPage = { [weak self] rows in
             guard let self else { return }
             persist(rows)
@@ -175,3 +187,8 @@ final class TrackFeed {
 }
 
 extension TrackFeed: PagedSource {}
+
+@MainActor
+final class PageTap {
+    var onItems: ([SCTrackLikesPage.Item]) -> Void = { _ in }
+}

@@ -16,17 +16,19 @@ struct FeedView: View {
         let queue = PlayQueue.exactly(tracks)
         // Cards, not rows: they carry their own edges, so the feed spaces them out and drops
         // the dividers that used to separate compact lines.
+        let phase = ListPhase(feed, isEmpty: items.isEmpty)
         return CardCollection(items: items,
                               rows: .measured(by: StreamItemView.heightVariant(of:), token: metrics.listArtwork),
                               insets: NSEdgeInsets(top: 12, left: gutter, bottom: 12, right: gutter),
                               spacing: 20,
                               bottomReserve: PlayerPill.reservedHeight,
-                              paging: ListPaging(feed, padding: 20),
+                              paging: ListPaging(feed, padding: 20)
+                                  .standingIn(.posts(outset: 4, metrics: metrics), while: phase == .loading),
                               onPrefetch: StreamItemView.warm) { item in
             StreamItemView(item: item, model: model, queue: queue)
         }
         .ignoresSafeArea()
-        .listStatus(ListPhase(feed, isEmpty: items.isEmpty), failure: "Couldn't load your feed",
+        .listStatus(phase, failure: "Couldn't load your feed",
                     retry: { model.library.reloadStream() }) {
             ContentUnavailableView("Nothing here yet", systemImage: "newspaper",
                 description: Text("Follow some artists and their posts show up here."))

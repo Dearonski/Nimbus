@@ -29,6 +29,10 @@ final class LibraryStore {
     let genreCharts: GenreCharts
 
     let playlistList = FreshList<SCPlaylist>("playlists", ttl: TTL.library)
+    let recentContextList = FreshList<RecentContext>("recentContexts", ttl: TTL.feeds)
+    var recentContexts: [RecentContext] { recentContextList.items }
+    // When each track in History was last played, as the server's pages say.
+    private(set) var historyPlayedAt: [Int: Date] = [:]
     var playlists: [SCPlaylist] { playlistList.items }
 
     var albums: [SCPlaylist] { playlists.filter(\.isAlbum) }
@@ -40,6 +44,7 @@ final class LibraryStore {
     var selections: [SCMixedSelection] { selectionList.items }
 
     private(set) var meUser: SCUser?
+    private(set) var meFailed = false
 
     /// Seeded by loaded pages, then the full walk signing in starts, so an old like shows its heart anywhere.
     let likedTracks: OptimisticSet<Int>
@@ -62,7 +67,6 @@ final class LibraryStore {
 
     let trendingList = FreshList<SCTrack>("trending", ttl: TTL.chart)
     var trending: [SCTrack] { trendingList.items }
-    var isLoadingTrending: Bool { trendingList.isLoading }
 
     /// The artists behind the current chart, in chart order, deduplicated — a people-shelf for free,
     /// with no extra request.
@@ -148,6 +152,13 @@ final class LibraryStore {
         // Until the events batch has landed, the server's history would drop a play shown locally.
         history.isSettled = { [weak self] in self?.lastPlayAt.map { .now - $0 > .seconds(30) } ?? true }
         history.context = .history
+        history.tap.onItems = { [weak self] items in
+            for item in items {
+                guard let ms = item.playedAt else { continue }
+                self?.historyPlayedAt[item.track.id] = Date(timeIntervalSince1970: ms / 1000)
+            }
+        }
+        recentContextList.fetch = { try await api.playContexts() }
         likes.source = PlayQueue.Source(
             name: "your likes",
             ids: { [weak self] in await self?.likedIDs() ?? [] },
@@ -175,11 +186,14 @@ final class LibraryStore {
         epoch += 1
         search.reset()
         playlistList.reset()
+        recentContextList.reset()
+        historyPlayedAt = [:]
         selectionList.reset()
         followingList.reset()
         trendingList.reset()
         activity.reset()
         meUser = nil
+        meFailed = false
         account.reset()
         for set in [likedTracks, repostedTracks, likedPlaylists, repostedPlaylists, followed, blocked] { set.reset() }
         likedSystemPlaylists.reset()
@@ -349,9 +363,47 @@ final class LibraryStore {
     /// The server writes history from the player's events a few seconds on; Recently played shows it now.
     func recordPlay(_ track: SCTrack, context: PlayContext?) {
         lastPlayAt = .now
+        historyPlayedAt[track.id] = .now
+        if case .set(let urn) = context { recordContext(urn, track: track) }
         // Moving the row while playing through history would reshuffle the list being played.
         guard context != .history, history.pagesLoaded > 0 else { return }
         history.moveToTop(track)
+    }
+
+    func playedAt(_ track: SCTrack) -> Date? { historyPlayedAt[track.id] }
+
+    // The player's events only file the track; the set it played from is told apart, as the site does.
+    private func recordContext(_ urn: String, track: SCTrack) {
+        var known = false
+        recentContextList.edit { contexts in
+            guard let index = contexts.firstIndex(where: { $0.playlistURN == urn }) else { return }
+            known = true
+            contexts.insert(contexts.remove(at: index), at: 0)
+        }
+        guard Preference.reportsPlays else { return }
+        let api = api
+        let onShelf = known
+        Task { [weak self] in
+            guard (try? await api.send(.playedFrom(urn, track: track.id))) != nil else { return }
+            guard !onShelf, let self, recentContextList.hasLoaded else { return }
+            recentContextList.loadIfNeeded(force: true)
+        }
+    }
+
+    func loadRecentContextsIfNeeded() {
+        recentContextList.loadIfNeeded()
+    }
+
+    // The server's answer is the record: the list empties only once it has agreed.
+    func clearHistory() async throws {
+        _ = try await api.send(.clearPlayHistory)
+        // Or the next load would put the cached rows back while the empty page is on its way.
+        cache.saveOrder("history", ids: [])
+        history.reset()
+        recentContextList.reset()
+        historyPlayedAt = [:]
+        history.loadIfNeeded(force: true)
+        recentContextList.loadIfNeeded(force: true)
     }
 
     /// Runs in an unstructured Task so it survives the view's `.task` being cancelled while the
@@ -372,11 +424,13 @@ final class LibraryStore {
 
     func loadMe() {
         guard meUser == nil else { return }
+        meFailed = false
         let epoch = self.epoch
         Task {
             let user = try? await api.meUser()
             guard epoch == self.epoch else { return }
             meUser = user
+            meFailed = user == nil
         }
     }
 

@@ -84,6 +84,13 @@ extension SCEndpoint where Response == SCTrackLikesPage {
     }
 }
 
+extension SCEndpoint where Response == SCPlayContextPage {
+    // The sets and artists History leads with on the site (route `playHistoryContexts`, bundle 20.12.2026).
+    static func playContexts(_ limit: Int = 20) -> Self {
+        .get("/me/play-history/contexts", ["limit": "\(limit)"], verified: "2026-12-20")
+    }
+}
+
 extension SCEndpoint where Response == SCLibraryPage {
     static func library() -> Self {
         .get("/me/library/all", ["limit": "100", "linked_partitioning": "1"])
@@ -113,6 +120,10 @@ extension SoundCloudAPI {
 
     func history(limit: Int = 25) async throws -> SCTrackLikesPage {
         try await get(.history(limit))
+    }
+
+    func playContexts(limit: Int = 20) async throws -> [RecentContext] {
+        try await get(.playContexts(limit)).contexts
     }
 
     func library() async throws -> SCLibraryPage {

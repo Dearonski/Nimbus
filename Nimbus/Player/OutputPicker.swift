@@ -47,7 +47,7 @@ struct OutputPanel: View {
                 note("To find Chromecast devices, allow Nimbus in System Settings › Privacy & Security › Local Network.")
             } else if discovery.devices.isEmpty {
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
+                    FaderLoader(size: 14)
                     Text("Looking for Chromecast devices…")
                 }
                 .font(.system(size: 12))
@@ -97,7 +97,7 @@ private struct OutputRow: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if isBusy {
-                    ProgressView().controlSize(.small)
+                    FaderLoader(size: 14)
                 } else if isSelected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .semibold))

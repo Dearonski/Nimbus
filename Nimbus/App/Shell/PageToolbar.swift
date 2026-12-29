@@ -7,6 +7,11 @@ protocol PageToolbar: AnyObject {
     var identifiers: [NSToolbarItem.Identifier] { get }
     func item(for identifier: NSToolbarItem.Identifier) -> NSToolbarItem?
     func focusField()
+    func didShow()
+}
+
+extension PageToolbar {
+    func didShow() {}
 }
 
 // The shell's own search fields, told apart from SwiftUI's so Space can be left to them.
@@ -151,8 +156,9 @@ nonisolated let playlistsNewItem = NSToolbarItem.Identifier("nimbus.playlists.ne
 nonisolated let searchScopeItem = NSToolbarItem.Identifier("nimbus.search.scope")
 nonisolated let searchSortItem = NSToolbarItem.Identifier("nimbus.search.sort")
 
-nonisolated let pageToolbarItems = [likesLayoutItem, likesSortItem, likesFilterItem, searchScopeItem, searchSortItem,
-                                    playlistsNewItem]
+nonisolated let pageToolbarItems = [likesLayoutItem, likesSortItem, likesFilterItem, searchScopeItem, searchSortItem]
+    + CollectionItems.playlists.all + CollectionItems.albums.all + CollectionItems.stations.all
+    + [historyLayoutItem, libraryFilterItem, playlistsNewItem]
 
 @MainActor
 final class LikesToolbar: PageToolbar {
@@ -235,21 +241,127 @@ final class LikesToolbar: PageToolbar {
     }
 }
 
-// MARK: - Playlists
+// MARK: - Collections
 
+nonisolated struct CollectionItems: Sendable {
+    let layout, sort: NSToolbarItem.Identifier
+
+    init(_ name: String) {
+        layout = .init("nimbus.\(name).layout")
+        sort = .init("nimbus.\(name).sort")
+    }
+
+    var all: [NSToolbarItem.Identifier] { [layout, sort] }
+
+    static let playlists = CollectionItems("playlists")
+    static let albums = CollectionItems("albums")
+    static let stations = CollectionItems("stations")
+}
+
+nonisolated let historyLayoutItem = NSToolbarItem.Identifier("nimbus.history.layout")
+nonisolated let libraryFilterItem = NSToolbarItem.Identifier("nimbus.library.filter")
+
+// One field for every library page: a hidden search item still kept its width, and five of them left a gap.
 @MainActor
-final class PlaylistsToolbar: PageToolbar {
-    private let create: () -> Void
+final class LibraryFilter {
+    static let shared = LibraryFilter()
 
-    let identifiers = [playlistsNewItem]
+    private(set) weak var owner: AnyObject?
+    private var onChange: (String) -> Void = { _ in }
+    private lazy var query = QueryField(placeholder: "Filter", text: "") { [weak self] in self?.onChange($0) }
+    private weak var search: NSSearchToolbarItem?
 
-    init(create: @escaping () -> Void) {
+    func item() -> NSToolbarItem {
+        if let search { return search }
+        let item = query.toolbarItem(libraryFilterItem)
+        search = item
+        return item
+    }
+
+    func bind(_ owner: AnyObject, text: String, onChange: @escaping (String) -> Void) {
+        self.owner = owner
+        self.onChange = onChange
+        query.show(text)
+    }
+
+    func show(_ text: String, for owner: AnyObject) {
+        if self.owner === owner { query.show(text) }
+    }
+
+    func focus() {
+        search?.beginSearchInteraction()
+    }
+}
+
+// Playlists, Albums and Stations: the same layout switch and sort menu as Likes.
+@MainActor
+final class CollectionToolbar: PageToolbar {
+    private let controls: CollectionControls
+    private let ids: CollectionItems
+    private let create: (() -> Void)?
+    private weak var layout: NSToolbarItemGroup?
+    private var sort: ChoiceMenu?
+
+    let identifiers: [NSToolbarItem.Identifier]
+
+    init(controls: CollectionControls, items: CollectionItems, create: (() -> Void)? = nil) {
+        self.controls = controls
+        self.ids = items
         self.create = create
+        identifiers = items.all + [libraryFilterItem] + (create == nil ? [] : [playlistsNewItem])
+        follow()
     }
 
     func item(for identifier: NSToolbarItem.Identifier) -> NSToolbarItem? {
-        guard identifier == playlistsNewItem else { return nil }
-        let item = NSToolbarItem(itemIdentifier: identifier)
+        switch identifier {
+        case ids.layout: layoutItem()
+        case ids.sort: sortItem()
+        case libraryFilterItem: LibraryFilter.shared.item()
+        case playlistsNewItem where create != nil: newItem()
+        default: nil
+        }
+    }
+
+    func didShow() {
+        let controls = controls
+        LibraryFilter.shared.bind(self, text: controls.query) { controls.query = $0 }
+    }
+
+    func focusField() {
+        LibraryFilter.shared.focus()
+    }
+
+    private func layoutItem() -> NSToolbarItem {
+        let layouts = LibraryLayout.allCases
+        let group = NSToolbarItemGroup(
+            itemIdentifier: ids.layout,
+            images: layouts.map { NSImage(systemSymbolName: $0.systemImage, accessibilityDescription: $0.title)! },
+            selectionMode: .selectOne, labels: layouts.map(\.title),
+            target: self, action: #selector(pickLayout(_:)))
+        group.label = "View"
+        group.selectedIndex = layouts.firstIndex(of: controls.layout) ?? 0
+        layout = group
+        return group
+    }
+
+    @objc private func pickLayout(_ group: NSToolbarItemGroup) {
+        let layouts = LibraryLayout.allCases
+        if layouts.indices.contains(group.selectedIndex) { controls.layout = layouts[group.selectedIndex] }
+    }
+
+    private func sortItem() -> NSToolbarItem {
+        let controls = controls
+        let menu = ChoiceMenu(identifier: ids.sort, label: "Sort By", symbol: "arrow.up.arrow.down") {
+            CollectionSort.allCases.map { option in
+                .init(title: option.rawValue, isOn: controls.sort == option) { controls.sort = option }
+            }
+        }
+        sort = menu
+        return menu.item
+    }
+
+    private func newItem() -> NSToolbarItem {
+        let item = NSToolbarItem(itemIdentifier: playlistsNewItem)
         item.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "New Playlist")
         item.label = "New Playlist"
         item.toolTip = "New Playlist"
@@ -258,10 +370,80 @@ final class PlaylistsToolbar: PageToolbar {
         return item
     }
 
-    func focusField() {}
-
     @objc private func newPlaylist() {
-        create()
+        create?()
+    }
+
+    private func follow() {
+        withObservationTracking {
+            let index = LibraryLayout.allCases.firstIndex(of: controls.layout) ?? 0
+            let query = controls.query
+            if let layout, layout.selectedIndex != index { layout.selectedIndex = index }
+            LibraryFilter.shared.show(query, for: self)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.follow() }
+        }
+    }
+}
+
+// MARK: - History
+
+@MainActor
+final class HistoryToolbar: PageToolbar {
+    private let controls: HistoryControls
+    private weak var layout: NSToolbarItemGroup?
+
+    let identifiers = [historyLayoutItem, libraryFilterItem]
+
+    init(controls: HistoryControls) {
+        self.controls = controls
+        follow()
+    }
+
+    func item(for identifier: NSToolbarItem.Identifier) -> NSToolbarItem? {
+        switch identifier {
+        case historyLayoutItem: layoutItem()
+        case libraryFilterItem: LibraryFilter.shared.item()
+        default: nil
+        }
+    }
+
+    func didShow() {
+        let controls = controls
+        LibraryFilter.shared.bind(self, text: controls.query) { controls.query = $0 }
+    }
+
+    func focusField() {
+        LibraryFilter.shared.focus()
+    }
+
+    private func layoutItem() -> NSToolbarItem {
+        let layouts = HistoryLayout.allCases
+        let group = NSToolbarItemGroup(
+            itemIdentifier: historyLayoutItem,
+            images: layouts.map { NSImage(systemSymbolName: $0.systemImage, accessibilityDescription: $0.title)! },
+            selectionMode: .selectOne, labels: layouts.map(\.title),
+            target: self, action: #selector(pickLayout(_:)))
+        group.label = "View"
+        group.selectedIndex = layouts.firstIndex(of: controls.layout) ?? 0
+        layout = group
+        return group
+    }
+
+    @objc private func pickLayout(_ group: NSToolbarItemGroup) {
+        let layouts = HistoryLayout.allCases
+        if layouts.indices.contains(group.selectedIndex) { controls.layout = layouts[group.selectedIndex] }
+    }
+
+    private func follow() {
+        withObservationTracking {
+            let index = HistoryLayout.allCases.firstIndex(of: controls.layout) ?? 0
+            let query = controls.query
+            if let layout, layout.selectedIndex != index { layout.selectedIndex = index }
+            LibraryFilter.shared.show(query, for: self)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.follow() }
+        }
     }
 }
 

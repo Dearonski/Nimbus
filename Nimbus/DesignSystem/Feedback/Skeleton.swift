@@ -71,6 +71,28 @@ struct SkeletonDisc: View {
     var body: some View { SkeletonFill(shape: Circle()) }
 }
 
+// Sized by the real button, never by a number: a guessed capsule changed width the moment the button landed.
+struct SkeletonButton<Label: View>: View {
+    var kind: GlassButtonKind = .neutral
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        Button { } label: { label }
+            .glassButton(kind)
+            .hidden()
+            .overlay { SkeletonFill(shape: Capsule()) }
+    }
+}
+
+extension View {
+    // Always-visible scroll bars take their strip out of the page; a placeholder without one stood wider than what replaced it.
+    func standsForScrollingPage() -> some View {
+        let strip = NSScroller.preferredScrollerStyle == .legacy
+            ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+        return scrollDisabled(true).padding(.trailing, strip)
+    }
+}
+
 /// Stands in for one line of type. The bar is drawn at cap height but reserves the full line box
 /// the real text will need — measured off the system font, so the row keeps its height when the
 /// placeholder is swapped for words.
@@ -84,8 +106,14 @@ struct SkeletonLine: View {
             .frame(height: Self.lineHeight(textSize))
     }
 
+    private static var lineHeights: [CGFloat: CGFloat] = [:]
+
+    // Laid out, not summed from the font's metrics: small sizes get extra leading, and the sum came out a point short.
     static func lineHeight(_ textSize: CGFloat) -> CGFloat {
-        let font = NSFont.systemFont(ofSize: textSize)
-        return (font.ascender - font.descender + font.leading).rounded()
+        if let known = lineHeights[textSize] { return known }
+        let line = NSAttributedString(string: "Ag", attributes: [.font: NSFont.systemFont(ofSize: textSize)])
+        let height = line.size().height
+        lineHeights[textSize] = height
+        return height
     }
 }

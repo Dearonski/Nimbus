@@ -17,12 +17,13 @@ struct PostCard<Cover: View, Content: View>: View {
                 content()
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, PostCardLayout.verticalPadding)
     }
 }
 
 enum PostCardLayout {
     static let spacing: CGFloat = 10
+    static let verticalPadding: CGFloat = 4
 }
 
 /// Who posted it, and who reposted it into this feed.

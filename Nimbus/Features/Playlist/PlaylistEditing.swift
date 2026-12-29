@@ -170,7 +170,7 @@ private struct SheetFooter<Leading: View>: View {
                 leading
             }
             Spacer(minLength: 12)
-            if isWorking { ProgressView().controlSize(.small) }
+            if isWorking { FaderLoader(size: 16) }
             Button("Cancel", action: cancel)
                 .keyboardShortcut(.cancelAction)
             Button(action, action: submit)

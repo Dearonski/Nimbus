@@ -12,7 +12,7 @@ struct FollowingView: View {
     var body: some View {
         ScrollView {
             if phase == .loading {
-                ArtistCirclesSkeleton().padding(24)
+                ArtistCirclesSkeleton(count: ArtistCirclesSkeleton.count(expecting: model.library.meUser?.followingsCount)).padding(24)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: metrics.shelfAvatar + 24), spacing: 20)], spacing: 24) {
                     ForEach(model.library.following) { artist in

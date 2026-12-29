@@ -10,6 +10,18 @@ final class AppModel {
     let pages = PageModels()
     let likesControls = LikesControls()
     let searchControls = SearchControls()
+    let playlistsControls = CollectionControls(section: .playlists)
+    let albumsControls = CollectionControls(section: .albums)
+    let stationsControls = CollectionControls(section: .stations)
+    let historyControls = HistoryControls()
+
+    func collectionControls(for section: LibrarySection) -> CollectionControls {
+        switch section {
+        case .albums: albumsControls
+        case .stations: stationsControls
+        default: playlistsControls
+        }
+    }
 
     var isAuthenticated: Bool
 
@@ -67,6 +79,8 @@ final class AppModel {
         library.reset()
         pages.removeAll()
         likesControls.query = ""
+        for controls in [playlistsControls, albumsControls, stationsControls] { controls.query = "" }
+        historyControls.query = ""
         searchControls.query = ""
         searchControls.clearRecents()
         isAuthenticated = false

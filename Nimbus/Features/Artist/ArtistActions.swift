@@ -39,7 +39,7 @@ struct ArtistActions: View {
         Button(action: startStation) {
             HStack(spacing: 6) {
                 if isStartingStation {
-                    ProgressView().controlSize(.small)
+                    FaderLoader(size: 14)
                 } else {
                     Image(systemName: "dot.radiowaves.left.and.right")
                 }

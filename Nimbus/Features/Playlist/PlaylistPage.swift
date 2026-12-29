@@ -92,6 +92,7 @@ struct PlaylistList: View {
 
     var body: some View {
         let indexWidth = TrackRow.indexWidth(for: page.tracks.count)
+        let isFirstLoad = page.tracks.isEmpty && page.isLoading
         let queue = PlayQueue.exactly(page.tracks, context: .set(urn: page.playlist.urn))
         let entries = page.tracks.enumerated().map { Entry(id: $0.offset, track: $0.element) }
         CardCollection(items: entries,
@@ -100,7 +101,10 @@ struct PlaylistList: View {
                                             right: gutter + ContentMetrics.heroInset),
                        spacing: 2,
                        bottomReserve: PlayerPill.reservedHeight,
-                       paging: ListPaging(isLoading: page.isLoading),
+                       // The rail may still be loading under tracks that are already here; that is not theirs to show.
+                       paging: ListPaging(isLoading: isFirstLoad)
+                           .standingIn(.tracks(min(page.trackCount, 12), indexWidth: TrackRow.indexWidth(for: page.trackCount)),
+                                       while: isFirstLoad && page.trackCount > 0),
                        chrome: CardCollectionChrome(
                            header: AnyView(PlaylistHero(page: page, model: model)
                                .padding(.horizontal, gutter)

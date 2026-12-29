@@ -56,6 +56,8 @@ struct LikesView: View {
     @Environment(\.metrics) private var metrics
 
     private var feed: TrackFeed { model.library.likes }
+    // Of the whole feed, not the filtered rows: a filter matching nothing is no first load.
+    private var phase: ListPhase { ListPhase(feed, isEmpty: feed.tracks.isEmpty) }
     private var controls: LikesControls { model.likesControls }
     private var query: String { controls.query }
     private var sort: LikesSort { controls.sort }
@@ -134,6 +136,7 @@ struct LikesView: View {
             return "\(shown.formatted()) matching"
         }
         guard let total = model.library.meUser?.likesCount else {
+            if phase == .loading { return "" }
             return "\(shown.formatted()) track\(shown == 1 ? "" : "s")"
         }
         return "\(total.formatted()) track\(total == 1 ? "" : "s")"
@@ -149,29 +152,13 @@ struct LikesView: View {
 
     @ViewBuilder
     private func contentBody(_ rows: [SCTrack]) -> some View {
-        // Of the whole feed, not the filtered rows: a filter matching nothing is no first load.
-        switch ListPhase(feed, isEmpty: feed.tracks.isEmpty) {
-        case .loading:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header(rows)
-                    Group {
-                        if activeLayout == .list {
-                            LikeCardsSkeleton()
-                        } else {
-                            CardGridSkeleton()
-                        }
-                    }
-                    .padding(.horizontal, gutter)
-                }
-                .padding(.bottom, 16)
-            }
+        switch phase {
         case .failed(let error):
             LoadFailure(title: "Couldn't load your likes", message: error) {
                 Task { await feed.loadMore() }
             }
-        case .empty, .rows:
-            if rows.isEmpty {
+        case .loading, .empty, .rows:
+            if rows.isEmpty, phase != .loading {
                 emptyState
             } else if activeLayout == .list {
                 feedList(rows)
@@ -205,7 +192,8 @@ struct LikesView: View {
                               spacing: 20,
                               bottomReserve: PlayerPill.reservedHeight,
                               topToken: listToken,
-                              paging: ListPaging(feed),
+                              paging: ListPaging(feed)
+                                  .standingIn(.posts(metrics: metrics), while: phase == .loading),
                               chrome: CardCollectionChrome(header: AnyView(header(rows))),
                               onClick: ShellSearchField.endEditing,
                               onPrefetch: LikeCard.warm) { track in
@@ -226,7 +214,8 @@ struct LikesView: View {
                               spacing: 22,
                               bottomReserve: PlayerPill.reservedHeight,
                               topToken: listToken,
-                              paging: ListPaging(feed),
+                              paging: ListPaging(feed)
+                                  .standingIn(.grid(metrics: metrics), while: phase == .loading),
                               chrome: CardCollectionChrome(header: AnyView(header(rows))),
                               onClick: ShellSearchField.endEditing,
                               onPrefetch: { ArtworkPrefetcher.warm($0.map(\.coverURL), size: .hero) }) { track in

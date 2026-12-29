@@ -66,15 +66,11 @@ struct EditProfileView: View {
                 .font(.system(size: 20, weight: .bold))
                 .padding(.bottom, 20)
 
-            if original == nil {
-                FaderLoader(size: 26)
-                    .frame(maxWidth: .infinity, minHeight: 360)
-            } else {
-                HStack(alignment: .top, spacing: 28) {
-                    avatar
-                    form
-                }
+            HStack(alignment: .top, spacing: 28) {
+                avatar
+                form
             }
+            .disabled(original == nil)
 
             Spacer(minLength: 20)
             footer
@@ -120,7 +116,7 @@ struct EditProfileView: View {
                 Text("Links to soundcloud.com/\(was) will stop working.")
                     .font(.system(size: 11))
                     .foregroundStyle(.orange)
-            } else if !permalinkIsValid {
+            } else if original != nil, !permalinkIsValid {
                 Text("Lowercase letters, numbers, hyphens and underscores only.")
                     .font(.system(size: 11))
                     .foregroundStyle(.red)
@@ -172,6 +168,8 @@ struct EditProfileView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.red)
                     .lineLimit(2)
+            } else if original == nil {
+                FaderLoader(size: 20)
             }
             Spacer(minLength: 12)
             Button("Cancel") { dismiss() }
@@ -181,7 +179,7 @@ struct EditProfileView: View {
                 Task { await save() }
             } label: {
                 HStack(spacing: 6) {
-                    if isSaving { ProgressView().controlSize(.small) }
+                    if isSaving { FaderLoader(size: 14, rail: .white.opacity(0.45), knob: .white) }
                     Text("Save changes")
                 }
             }

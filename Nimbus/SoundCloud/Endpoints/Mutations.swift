@@ -1,6 +1,16 @@
 import Foundation
 
 extension SCWrite {
+    // Route `playHistoryClear` in the web bundle (20.12.2026); the site's "Clear all history" sends it.
+    static let clearPlayHistory = SCWrite.delete("/me/play-history")
+
+    // Route `playHistoryAdd`: the site posts it a second into each track, naming the set it plays from.
+    static func playedFrom(_ contextURN: String, track id: Int) -> Self {
+        let body = ["context_urn": contextURN, "track_urn": "soundcloud:tracks:\(id)"]
+        let json = (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) }
+        return .post("/me/play-history", json: json)
+    }
+
     /// Blocking is "muting" in api-v2: the web bundle's own route table spells `userBlockingsCreate`
     /// as PUT `me/mutings/{urn}`. VERIFIED 08.09.2026 — that path answers 401 unauthenticated, so it
     /// exists, while every guessed spelling (`/me/user_blocks/{id}`, `/users/{id}/block`) answers 404.

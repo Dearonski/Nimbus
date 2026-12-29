@@ -4,18 +4,33 @@ struct TrackRow: View {
     let track: SCTrack
     let player: PlayerEngine
     let queue: PlayQueue
-    /// Position in a set's tracklist. Numbered the way the site numbers an album, so the order the
-    /// artist chose stays readable while the rows are scanned — and placed after the cover, as the
-    /// site places it: in front of it, the number column pushed every cover off the edge the page
-    /// hero's play button stands on.
+    // After the cover, as the site places it: in front, it pushed every cover off the hero's edge.
     var index: Int?
-    /// As wide as the tracklist's longest number: right-aligned digits, with no blank column in
-    /// front of a nine-track album's single digits.
+    // As wide as the longest number, so a nine-track album has no blank column before its digits.
     var indexWidth: CGFloat = TrackRow.indexWidth(for: 99)
+    // When History last heard it; nil everywhere else.
+    var played: String?
 
-    /// The row's own inset inside its hover highlight; a list that wants the content on its
-    /// margin bleeds the highlight out by this much.
+    // A list that wants the content on its margin bleeds the highlight out by this much.
     static let inset: CGFloat = 10
+
+    // Shared with the row's skeleton, so the two cannot drift apart.
+    enum Metrics {
+        static let artwork: CGFloat = 44
+        static let spacing: CGFloat = 14
+        static let lineSpacing: CGFloat = 3
+        static let verticalPadding: CGFloat = 5
+        static let genre: CGFloat = 120
+        static let plays: CGFloat = 64
+        static let played: CGFloat = 84
+        static let like: CGFloat = 22
+        static let duration: CGFloat = 40
+        static let menu: CGFloat = 20
+        static let genreFrom: CGFloat = 760
+        static let playsFrom: CGFloat = 600
+        static let playedFrom: CGFloat = 480
+        static var height: CGFloat { artwork + verticalPadding * 2 }
+    }
 
     static func indexWidth(for count: Int) -> CGFloat {
         CGFloat(String(max(count, 1)).count) * 8 + 1
@@ -23,11 +38,13 @@ struct TrackRow: View {
 
     @Environment(LibraryStore.self) private var library: LibraryStore?
     @State private var hovering = false
+    // The row's own width, not the page's: beside a set's rail the tracklist is far narrower than the window.
+    @State private var width: CGFloat = 900
 
     private var isCurrent: Bool { track.id == player.currentTrack?.id }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Metrics.spacing) {
             artwork
 
             if let index {
@@ -37,47 +54,55 @@ struct TrackRow: View {
                     .frame(width: indexWidth, alignment: .trailing)
             }
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    NavButton(value: track) {
-                        Text(track.title)
-                            .font(.system(size: 15))
-                            .lineLimit(1)
-                            .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                    }
-                    .buttonStyle(.plain)
-                    .lockedLook(track)
-                    AvailabilityBadge(track: track)
-                }
-                NavButton(value: track.user) {
-                    Text(track.artistLine)
-                        .font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
-                }
-                .buttonStyle(.plain)
-                .lockedLook(track)
+            titles
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            if width >= Metrics.genreFrom { genre }
+            if width >= Metrics.playsFrom { plays }
+            if let played, width >= Metrics.playedFrom {
+                Text(played).frame(width: Metrics.played, alignment: .trailing)
             }
-
-            Spacer()
-
-            stats
-
-            Text(timeString(Double(track.duration) / 1000))
-                .font(.system(size: 13)).monospacedDigit().foregroundStyle(.secondary)
-                .frame(width: 44, alignment: .trailing)
+            likeButton
+            Text(timeString(Double(track.duration) / 1000)).monospacedDigit()
+                .frame(width: Metrics.duration, alignment: .trailing)
                 .lockedLook(track)
+            moreMenu
         }
+        .font(.system(size: 12))
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
         .padding(.horizontal, Self.inset)
-        .padding(.vertical, 6)
+        .padding(.vertical, Metrics.verticalPadding)
         .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.primary.opacity(0.06))
-                .opacity(hovering ? 1 : 0)
+            RoundedRectangle(cornerRadius: 9)
+                .fill(isCurrent ? AnyShapeStyle(Color.scOrange.opacity(0.1))
+                      : AnyShapeStyle(Color.primary.opacity(hovering ? 0.06 : 0)))
         )
         .contentShape(Rectangle())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onScrollSafeHover(resetOn: track.id) { hovering = $0 }
         .onTapGesture(count: 2) { play() }
         .help(track.lockNote ?? "")
         .trackContextMenu(track, player: player)
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: Metrics.lineSpacing) {
+            HStack(spacing: 6) {
+                NavButton(value: track) {
+                    Text(track.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                }
+                .buttonStyle(.plain)
+                AvailabilityBadge(track: track)
+            }
+            NavButton(value: track.user) {
+                Text(track.artistLine).font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+        }
+        .lockedLook(track)
     }
 
     private var artwork: some View {
@@ -85,78 +110,86 @@ struct TrackRow: View {
             ZStack {
                 Artwork(track, size: .thumb)
                     .lockedLook(track)
-                if hovering {
-                    Color.black.opacity(0.4)
-                    Image(systemName: !track.isPlayable ? "lock.fill"
-                          : isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
-                        .foregroundStyle(.white).font(.system(size: track.isPlayable ? 18 : 14))
+                if hovering || isCurrent {
+                    Color.black.opacity(0.35)
+                    glyph
                 }
             }
         }
         .buttonStyle(.plain)
         .disabled(!track.isPlayable)
-        .frame(width: 52, height: 52)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-    }
-
-    private var stats: some View {
-        HStack(spacing: 16) {
-            stat("play.fill", track.playbackCount)
-            likeStat
-            stat("text.bubble.fill", track.commentCount)
-            repostStat
-        }
-        .font(.system(size: 12))
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .fixedSize()
+        .frame(width: Metrics.artwork, height: Metrics.artwork)
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 
     @ViewBuilder
-    private var likeStat: some View {
-        if let library {
-            let liked = library.isLiked(track)
-            Button { library.toggleLike(track) } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: liked ? "heart.fill" : "heart").imageScale(.small)
-                    if let count = library.likesCount(track), count > 0 {
-                        Text(countString(count)).monospacedDigit()
-                    }
-                }
-                .foregroundStyle(liked ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-            }
-            .buttonStyle(.plain)
+    private var glyph: some View {
+        if !track.isPlayable {
+            Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.white)
+        } else if isCurrent && !hovering {
+            Image(systemName: "waveform")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Color.scOrange)
+                .symbolEffect(.variableColor.iterative, isActive: player.isPlaying)
         } else {
-            stat("heart.fill", track.likesCount)
+            Image(systemName: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
+                .font(.system(size: 16)).foregroundStyle(.white)
         }
     }
 
     @ViewBuilder
-    private var repostStat: some View {
-        if let library {
-            let reposted = library.isReposted(track)
-            Button { library.toggleRepost(track) } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.2.squarepath").imageScale(.small)
-                    if let count = library.repostsCount(track), count > 0 {
-                        Text(countString(count)).monospacedDigit()
-                    }
-                }
-                .foregroundStyle(reposted ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-            }
-            .buttonStyle(.plain)
+    private var genre: some View {
+        if let genre = track.genre?.trimmingCharacters(in: .whitespaces), !genre.isEmpty {
+            Text("# \(genre)")
+                .font(.system(size: 11, weight: .medium))
+                .padding(.horizontal, 8).frame(height: 20)
+                .background(Capsule().fill(.primary.opacity(0.07)))
+                .frame(width: Metrics.genre, alignment: .leading)
         } else {
-            stat("arrow.2.squarepath", track.repostsCount)
+            Color.clear.frame(width: Metrics.genre, height: 1)
         }
     }
 
-    @ViewBuilder
-    private func stat(_ symbol: String, _ count: Int?) -> some View {
-        if let count, count > 0 {
-            HStack(spacing: 4) {
-                Image(systemName: symbol).imageScale(.small)
+    private var plays: some View {
+        HStack(spacing: 4) {
+            if let count = track.playbackCount, count > 0 {
+                Image(systemName: "play.fill").imageScale(.small)
                 Text(countString(count)).monospacedDigit()
             }
+        }
+        .frame(width: Metrics.plays, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var likeButton: some View {
+        let liked = library?.isLiked(track) ?? false
+        Button { library?.toggleLike(track) } label: {
+            Image(systemName: liked ? "heart.fill" : "heart")
+                .foregroundStyle(liked ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .frame(width: Metrics.like, height: Metrics.like)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(liked || hovering ? 1 : 0)
+        .disabled(library == nil)
+        .help(liked ? "Unlike" : "Like")
+    }
+
+    // Built only under the pointer, so a long list does not carry a menu control in every row.
+    @ViewBuilder
+    private var moreMenu: some View {
+        if hovering {
+            Menu {
+                TrackMenuContent(track: track, player: player)
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
+            .frame(width: Metrics.menu)
+        } else {
+            Color.clear.frame(width: Metrics.menu, height: 1)
         }
     }
 
@@ -184,23 +217,6 @@ struct UserRow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-        }
-    }
-}
-
-struct PlaylistRow: View {
-    let playlist: SCPlaylist
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Artwork(playlist, size: .thumb)
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(playlist.title).lineLimit(1)
-                Text("\(playlist.trackCount) tracks").font(.caption).foregroundStyle(.secondary)
-            }
         }
     }
 }

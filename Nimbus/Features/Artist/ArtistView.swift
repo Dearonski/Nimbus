@@ -31,12 +31,19 @@ struct ArtistView: View {
     /// The rail only earns its place while the posts beside it still have room for a waveform
     /// card; under this the same blocks stack below them instead.
     private static let railMinimum: CGFloat = 1000
-    private static let railWidth: CGFloat = 320
+    fileprivate static let railWidth: CGFloat = 320
 
     private var showsRail: Bool {
-        room?.fitsRail(Self.railWidth, spacing: 32, minimum: Self.railMinimum) ?? (metrics.usable >= Self.railMinimum)
+        Self.showsRail(in: room, metrics: metrics)
     }
-    private var compactActions: Bool { (room?.settledUsable ?? metrics.usable) < 940 }
+
+    fileprivate static func showsRail(in room: PageRoom?, metrics: ContentMetrics) -> Bool {
+        room?.fitsRail(railWidth, spacing: 32, minimum: railMinimum) ?? (metrics.usable >= railMinimum)
+    }
+    fileprivate static func compactActions(in room: PageRoom?, metrics: ContentMetrics) -> Bool {
+        (room?.settledUsable ?? metrics.usable) < 940
+    }
+    private var compactActions: Bool { Self.compactActions(in: room, metrics: metrics) }
 
     var body: some View {
         ZStack {
@@ -72,12 +79,13 @@ struct ArtistView: View {
 
     private func list(_ page: ArtistPageModel) -> some View {
         let artist = page.profile ?? user
-        return CardCollection(items: entries(page),
+        let entries = entries(page)
+        return CardCollection(items: entries,
                               rows: .measured(by: \.heightKey, token: metrics.listArtwork),
                               insets: NSEdgeInsets(top: 0, left: gutter, bottom: 8, right: gutter),
                               spacing: 20,
                               bottomReserve: PlayerPill.reservedHeight,
-                              paging: paging(page),
+                              paging: paging(page).standingIn(placeholder, while: entries.isEmpty),
                               chrome: CardCollectionChrome(
                                   header: AnyView(header(page, artist: artist)),
                                   side: CardCollectionSide(
@@ -156,12 +164,19 @@ struct ArtistView: View {
         }
     }
 
-    private func paging(_ page: ArtistPageModel) -> ListPaging? {
+    private var placeholder: ListPlaceholder {
+        switch tab {
+        case .albums, .playlists: .sets(outset: 4)
+        case .all, .popular, .tracks, .reposts: .posts(outset: 4, metrics: metrics)
+        }
+    }
+
+    private func paging(_ page: ArtistPageModel) -> ListPaging {
         if page.loadingTabs.contains(tab) { return ListPaging(isLoading: true, padding: 20) }
         switch tab {
         case .all: return ListPaging(page.allPages, padding: 20)
         case .tracks: return ListPaging(page.trackPages, padding: 20)
-        default: return nil
+        default: return ListPaging(isLoading: false)
         }
     }
 
@@ -279,6 +294,82 @@ struct ArtistView: View {
     }
 }
 
+// Your own page before SoundCloud has said who you are; anyone else's opens with its name already known.
+struct ArtistPageSkeleton: View {
+    @Environment(\.metrics) private var metrics
+    @Environment(PageRoom.self) private var room: PageRoom?
+    @State private var width = ArtistHeader.plateWidth
+
+    private var scale: CGFloat { min(1, width / ArtistHeader.plateWidth) }
+    private var showsRail: Bool { ArtistView.showsRail(in: room, metrics: metrics) }
+
+    private var info: some View {
+        HStack(alignment: .top, spacing: 34) {
+            SkeletonGroup {
+                VStack(alignment: .leading, spacing: 0) {
+                    SkeletonLine(width: 260, textSize: 13)
+                    SkeletonLine(width: 180, textSize: 13)
+                }
+            }
+            Spacer(minLength: 12)
+            StatTilesSkeleton().frame(width: 320)
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                SkeletonGroup { banner }
+                HStack(spacing: 12) {
+                    GlassTabBar(tabs: ArtistTab.allCases, title: \.rawValue, selection: .constant(.all))
+                        .disabled(true)
+                    Spacer(minLength: 8)
+                    SkeletonGroup {
+                        HStack(spacing: 8) {
+                            if !ArtistView.compactActions(in: room, metrics: metrics) {
+                                SkeletonButton { Label("Share", systemImage: "square.and.arrow.up") }
+                            }
+                            SkeletonButton { Label("Edit", systemImage: "pencil") }
+                            SkeletonButton(kind: .icon) { Image(systemName: "ellipsis") }
+                        }
+                    }
+                }
+                .controlSize(.large)
+                .padding(.horizontal, gutter)
+                .padding(.vertical, 16)
+                if !showsRail {
+                    info
+                        .padding(.horizontal, gutter)
+                        .padding(.bottom, 26)
+                }
+                HStack(alignment: .top, spacing: 32) {
+                    LikeCardsSkeleton(outset: 4)
+                    if showsRail { StatTilesSkeleton().frame(width: ArtistView.railWidth) }
+                }
+                .padding(.horizontal, gutter)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max($0, 1) }
+        .standsForScrollingPage()
+    }
+
+    private var banner: some View {
+        HStack(spacing: ArtistHeader.nameGap * scale) {
+            SkeletonDisc().frame(width: ArtistHeader.avatarSize * scale, height: ArtistHeader.avatarSize * scale)
+            VStack(alignment: .leading, spacing: 8 * scale) {
+                SkeletonLine(width: 240 * scale, textSize: 33 * scale)
+                SkeletonLine(width: 96 * scale, textSize: 13)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, ArtistHeader.inset * scale)
+        .frame(maxWidth: ArtistHeader.plateWidth)
+        .frame(maxWidth: .infinity)
+        .frame(height: ArtistHeader.bannerHeight * scale)
+        .background(.quaternary)
+    }
+}
+
 struct ArtistHeader: View {
     let user: SCUser
     var activity: String?
@@ -292,11 +383,11 @@ struct ArtistHeader: View {
     /// Read off soundcloud.com inside its 1208 container. Narrower than that, the whole plate scales
     /// down as one picture — banner, avatar, inset and name together — so an avatar an artist drew
     /// into their banner stays where they drew it, and the name never outgrows the banner under it.
-    private static let bannerHeight: CGFloat = 254
-    private static let plateWidth: CGFloat = 1208
-    private static let avatarSize: CGFloat = 198
-    private static let inset: CGFloat = 28
-    private static let nameGap: CGFloat = 32
+    fileprivate static let bannerHeight: CGFloat = 254
+    fileprivate static let plateWidth: CGFloat = 1208
+    fileprivate static let avatarSize: CGFloat = 198
+    fileprivate static let inset: CGFloat = 28
+    fileprivate static let nameGap: CGFloat = 32
     private static let nameSize: CGFloat = 33
 
     @State private var width = plateWidth
@@ -353,7 +444,7 @@ struct ArtistHeader: View {
         Group {
             if let activity {
                 HStack(spacing: 6) {
-                    ProgressView().controlSize(.mini).tint(.white)
+                    FaderLoader(size: 12, rail: .white.opacity(0.45), knob: .white)
                     Text(activity)
                 }
                 .font(.system(size: 12, weight: .semibold))

@@ -30,7 +30,12 @@ final class MainWindowController: NSWindowController {
         super.init(window: window)
         toolbar.register(LikesToolbar(controls: model.likesControls), for: .likes)
         toolbar.register(SearchToolbar(controls: model.searchControls), for: .search)
-        toolbar.register(PlaylistsToolbar { [model] in createEmptyPlaylist(model) }, for: .playlists)
+        toolbar.register(CollectionToolbar(controls: model.playlistsControls, items: .playlists) { [model] in
+            createEmptyPlaylist(model)
+        }, for: .playlists)
+        toolbar.register(CollectionToolbar(controls: model.albumsControls, items: .albums), for: .albums)
+        toolbar.register(CollectionToolbar(controls: model.stationsControls, items: .stations), for: .stations)
+        toolbar.register(HistoryToolbar(controls: model.historyControls), for: .history)
         present()
         followSession()
     }

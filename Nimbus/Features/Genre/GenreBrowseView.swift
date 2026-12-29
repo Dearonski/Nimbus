@@ -88,8 +88,7 @@ struct GenreChartView: View {
                 LoadFailure(message: "Couldn't load the chart") { Task { await load() } }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                SetPageSkeleton()
             }
         }
         .task { if playlist == nil { await load() } }

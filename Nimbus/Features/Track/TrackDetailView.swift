@@ -45,6 +45,7 @@ struct TrackDetailView: View {
         switch ListPhase(page.commentPages, isEmpty: page.comments.isEmpty) {
         case .failed(let error): [.failure(error)]
         case .empty: [.note]
+        case .loading where page.track.commentCount == 0: [.note]
         case .loading, .rows: page.comments.map(Entry.comment)
         }
     }
@@ -52,13 +53,15 @@ struct TrackDetailView: View {
     /// The rail scrolls with the page, unlike the artist's: here the column is long and the
     /// comments are what you came to read.
     private func list(_ page: TrackPageModel) -> some View {
-        return CardCollection(items: entries(page),
+        let entries = entries(page)
+        return CardCollection(items: entries,
                               rows: .selfSizing(by: \.id, estimate: 76),
                               insets: NSEdgeInsets(top: 22, left: gutter + ContentMetrics.heroInset, bottom: 8,
                                                    right: gutter + ContentMetrics.heroInset),
                               spacing: 0,
                               bottomReserve: PlayerPill.reservedHeight,
-                              paging: ListPaging(page.commentPages),
+                              paging: ListPaging(page.commentPages)
+                                  .standingIn(.comments(min(page.track.commentCount ?? 3, 6)), while: entries.isEmpty),
                               chrome: CardCollectionChrome(
                                   header: AnyView(TrackHero(track: track, model: model, page: page)
                                       .padding(.horizontal, gutter)

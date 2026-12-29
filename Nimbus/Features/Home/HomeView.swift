@@ -15,6 +15,7 @@ struct HomeView: View {
 
     private var selections: [SCMixedSelection] { model.library.selections }
     private var featured: SCPlaylist? { selections.first?.playlists.first }
+    private var phase: ListPhase { ListPhase(model.library.selectionList, isEmpty: selections.isEmpty) }
     private var recentTracks: [SCTrack] { model.library.history.tracks }
 
     /// The people shelf SoundCloud sends ("Artists to watch out for"); when the feed has none,
@@ -29,10 +30,25 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 34) {
-                FeaturedMix(playlist: featured, eyebrow: selections.first?.title, model: model)
+                if case .failed(let error) = phase {
+                    LoadFailure(title: "Couldn't load your mixes", message: error) {
+                        model.library.loadSelectionsIfNeeded(force: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                } else if featured != nil || phase == .loading {
+                    FeaturedMix(playlist: featured, eyebrow: selections.first?.title, model: model)
+                }
 
                 if !recentTracks.isEmpty {
                     RecentGrid(tracks: Array(recentTracks.prefix(6)), player: model.player)
+                } else if ListPhase(model.library.history, isEmpty: true) == .loading {
+                    RecentGridSkeleton()
+                }
+
+                if phase == .loading {
+                    ShelfSkeleton()
+                    ShelfSkeleton(shape: .artists, title: ArtistShelf.title)
+                    ShelfSkeleton(shape: .wide)
                 }
 
                 ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
@@ -63,7 +79,8 @@ struct HomeView: View {
 
     private var chart: some View {
         ChartSection(tracks: model.library.trending, player: model.player,
-                     genre: $genre, isLoading: model.library.isLoadingTrending) {
+                     genre: $genre, isLoading: ListPhase(model.library.trendingList, isEmpty: model.library.trending.isEmpty) == .loading,
+                     error: model.library.trendingList.error) {
             // By offset, not by id: `scrollTo(id:anchor:)` landed the header flush under the toolbar, and a
             // marker placed above it was ignored. This puts it a section gap below the toolbar's inset.
             guard let scroll = geometry.scroll else { return }
@@ -109,6 +126,8 @@ struct ShelfData: Identifiable {
 /// Deliberately not "pick up where you left off": no per-track playback offset is stored
 /// anywhere, so a tap restarts the track. The label names what actually happens.
 struct RecentGrid: View {
+    static let title = "Recently played"
+
     let tracks: [SCTrack]
     let player: PlayerEngine
 
@@ -116,7 +135,7 @@ struct RecentGrid: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Recently played", size: 18)
+            SectionHeader(title: Self.title, size: 18)
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: metrics.rowGrid), spacing: 12)], spacing: 12) {
                 ForEach(tracks) { track in
@@ -124,6 +143,18 @@ struct RecentGrid: View {
                 }
             }
             .padding(.horizontal, gutter)
+        }
+    }
+}
+
+private struct RecentGridSkeleton: View {
+    @Environment(\.metrics) private var metrics
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: RecentGrid.title, size: 18)
+            PillGridSkeleton(count: 6, columns: [GridItem(.adaptive(minimum: metrics.rowGrid), spacing: 12)])
+                .padding(.horizontal, gutter)
         }
     }
 }
@@ -158,11 +189,13 @@ struct SelectionShelf: View {
 // MARK: - Artists — the only round shape on the page
 
 struct ArtistShelf: View {
+    static let title = "Artists on the rise"
+
     let artists: [SCUser]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Artists on the rise", size: 20)
+            SectionHeader(title: Self.title, size: 20)
             Shelf(spacing: 20) {
                 ForEach(artists) { ArtistCircle(artist: $0) }
             }
@@ -182,6 +215,7 @@ struct ChartSection: View {
     let player: PlayerEngine
     @Binding var genre: SCGenre
     var isLoading = false
+    var error: String?
     // Folding the long list up leaves the reader below the chart, among the shelves that followed it.
     var onCollapse: () -> Void = {}
 
@@ -201,6 +235,11 @@ struct ChartSection: View {
             if tracks.isEmpty && isLoading {
                 ChartRowsSkeleton(count: 5)
                     .padding(.horizontal, gutter - ChartRow.inset)
+            } else if tracks.isEmpty, let error {
+                Text(error)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, gutter)
             } else {
                 let rankWidth = ChartRow.rankWidth(for: visible.count)
                 VStack(spacing: 0) {

@@ -45,6 +45,7 @@ final class ShellToolbar: NSObject, NSToolbarDelegate {
         for item in toolbar.items where pageToolbarItems.contains(item.itemIdentifier) {
             item.isHidden = wanted?.identifiers.contains(item.itemIdentifier) != true
         }
+        wanted?.didShow()
     }
 
     // The whole titlebar: the items aren't drawn in a layer of their own.
@@ -190,7 +191,7 @@ final class ShellToolbar: NSObject, NSToolbarDelegate {
             return MainActor.assumeIsolated {
                 for pageToolbar in pageToolbars.values {
                     guard let item = pageToolbar.item(for: identifier) else { continue }
-                    item.isHidden = pageToolbar !== shownPageToolbar
+                    item.isHidden = shownPageToolbar?.identifiers.contains(identifier) != true
                     return item
                 }
                 return nil

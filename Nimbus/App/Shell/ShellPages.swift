@@ -73,13 +73,13 @@ struct DetailContent: View {
         case .likes:
             LikesView(model: model)
         case .history:
-            TrackList(feed: model.library.history, player: model.player)
+            HistoryView(model: model)
         case .playlists:
-            PlaylistCollection(section: .playlists, library: model.library)
+            PlaylistCollection(section: .playlists, model: model)
         case .albums:
-            PlaylistCollection(section: .albums, library: model.library)
+            PlaylistCollection(section: .albums, model: model)
         case .stations:
-            PlaylistCollection(section: .stations, library: model.library)
+            PlaylistCollection(section: .stations, model: model)
         case .following:
             FollowingView(model: model)
         case .profile:

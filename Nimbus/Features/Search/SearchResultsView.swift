@@ -122,7 +122,9 @@ struct SearchResultsView: View {
     var body: some View {
         if search.isEmpty && libraryTracks.isEmpty {
             if search.isSearching {
-                ScrollView { TrackRowsSkeleton().padding(.vertical, 8) }
+                ScrollView { skeleton(for: controls.scope).padding(.vertical, 16) }
+                    .standsForScrollingPage()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             } else if let error = search.error {
                 LoadFailure(title: "Couldn't search", message: error) { search.retry() }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -146,6 +148,32 @@ struct SearchResultsView: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
+    }
+
+    @ViewBuilder
+    private func skeleton(for scope: SearchScope) -> some View {
+        switch scope {
+        case .all:
+            VStack(alignment: .leading, spacing: 30) {
+                VStack(alignment: .leading, spacing: 12) {
+                    heading("Tracks")
+                    pillSkeleton(rows: 3)
+                }
+                ShelfSkeleton(shape: .artists, title: "Artists")
+                ShelfSkeleton(title: "Albums")
+                ShelfSkeleton(title: "Playlists")
+            }
+        case .tracks: pillSkeleton(rows: 8)
+        case .artists: ArtistCirclesSkeleton(count: 24).padding(.horizontal, gutter)
+        case .albums, .playlists: CardGridSkeleton(count: 18).padding(.horizontal, gutter)
+        }
+    }
+
+    private func pillSkeleton(rows: Int) -> some View {
+        PillGridSkeleton(count: columns * rows,
+                         columns: Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: columns),
+                         spacing: Self.spacing)
+            .padding(.horizontal, gutter)
     }
 
     @ViewBuilder
@@ -263,7 +291,7 @@ struct SearchResultsView: View {
     @ViewBuilder
     private func emptyScope<Item: Identifiable>(_ text: String, pager: Pager<Item>?) -> some View {
         if pager?.isLoading ?? true {
-            ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 40)
+            skeleton(for: controls.scope)
         } else {
             Text(text)
                 .foregroundStyle(.secondary)

@@ -81,7 +81,8 @@ struct CardCollection<Item: Identifiable, Card: View>: NSViewRepresentable {
             chrome: chrome, sizing: sizing, rowOutset: rowOutset,
             insets: insets, spacing: spacing,
             bottomReserve: bottomReserve, topBar: topBar, topToken: topToken,
-            footerHeight: paging?.height ?? 0, canPage: paging?.canPage ?? false,
+            footerHeight: paging?.height ?? 0, footerStandsForRows: paging?.standsForRows ?? false,
+            canPage: paging?.canPage ?? false,
             onNearEnd: { if let loadMore { Task { await loadMore() } } }, onClick: onClick,
             onPrefetch: { ids in onPrefetch(ids.compactMap { byID[$0] }) }))
     }
@@ -141,6 +142,7 @@ final class CardCollectionCoordinator: NSObject, NSCollectionViewDataSource, NSC
         var topBar: CGFloat = 0
         var topToken = ""
         var footerHeight: CGFloat = 0
+        var footerStandsForRows = false
         var canPage = false
         var onNearEnd: () -> Void = {}
         var onClick: () -> Void = {}
@@ -309,7 +311,8 @@ final class CardCollectionCoordinator: NSObject, NSCollectionViewDataSource, NSC
                 rowHeights.removeAll()
                 collectionView.reloadData()
             }
-        } else if remeasure || old.footerHeight != new.footerHeight || old.spacing != new.spacing {
+        } else if remeasure || old.footerHeight != new.footerHeight
+                    || old.footerStandsForRows != new.footerStandsForRows || old.spacing != new.spacing {
             layout.invalidateLayout()
             visibleAreStale = visibleAreStale || remeasure
         } else {
@@ -611,6 +614,7 @@ final class CardCollectionCoordinator: NSObject, NSCollectionViewDataSource, NSC
         let lead = shownLeadHeight
         let side = sideHeight
 
+        layout.footerStandsForRows = input.footerStandsForRows
         var inset = input.insets
         inset.top += header + lead
         inset.left -= input.rowOutset
@@ -778,6 +782,8 @@ final class CardCollectionCoordinator: NSObject, NSCollectionViewDataSource, NSC
 private final class CardFlowLayout: NSCollectionViewFlowLayout {
     var minimumHeight: CGFloat = 0
     var extraBottom: CGFloat = 0
+    // A skeleton takes the rows' own place; a flow layout puts a footer after the section's bottom inset.
+    var footerStandsForRows = false
     /// Set by `prepare`, cleared once the accessories have been placed after it.
     var isFreshlyPrepared = false
     /// Cards to a row, and the distance from one column's edge to the next.
@@ -806,6 +812,7 @@ private final class CardFlowLayout: NSCollectionViewFlowLayout {
         guard let placed = attributes.copy() as? NSCollectionViewLayoutAttributes else { return attributes }
         placed.frame.origin.x = sectionInset.left
         placed.frame.size.width = max(collectionViewContentSize.width - sectionInset.left - sectionInset.right, 1)
+        if footerStandsForRows { placed.frame.origin.y = sectionInset.top }
         return placed
     }
 

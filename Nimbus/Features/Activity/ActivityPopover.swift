@@ -31,11 +31,11 @@ struct ActivityPopover: View {
 
     @ViewBuilder
     private var content: some View {
-        if store.items.isEmpty {
+        if ListPhase(store.list, isEmpty: store.items.isEmpty) == .loading {
+            ActivityRowsSkeleton().padding(6)
+        } else if store.items.isEmpty {
             Group {
-                if store.list.isLoading {
-                    ProgressView().controlSize(.small)
-                } else if let error = store.list.error {
+                if let error = store.list.error {
                     VStack(spacing: 8) {
                         Text(error).foregroundStyle(.secondary)
                         Button("Try Again") { store.loadIfNeeded(force: true) }
