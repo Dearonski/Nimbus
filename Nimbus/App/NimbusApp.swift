@@ -60,6 +60,10 @@ struct AppCommands: Commands {
         CommandGroup(before: .windowList) {
             Button("Nimbus", action: showWindow)
                 .keyboardShortcut("0")
+            #if DEBUG
+            Button("Design Catalog") { CatalogWindow.show() }
+                .keyboardShortcut("k", modifiers: [.command, .option, .shift])
+            #endif
         }
         CommandGroup(replacing: .help) {
             Button("Report an Issue…") { Diagnostics.reportIssue() }

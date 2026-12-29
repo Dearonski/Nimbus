@@ -6,8 +6,8 @@ final class TrackCache {
     let database: AppDatabase?
     private var orderSaves: [String: Task<Void, Never>] = [:]
 
-    init() {
-        database = try? AppDatabase()
+    init(inMemory: Bool = false) {
+        database = try? inMemory ? AppDatabase.inMemory() : AppDatabase()
         // Chart, queue and set tracks were once cached too, though nothing ever read them back.
         if let database { Task.detached(priority: .background) { database.pruneOrphans() } }
     }

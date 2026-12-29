@@ -146,3 +146,27 @@ final class ArtistPageModel {
         (try? await api.userWebProfiles(id: id)) ?? []
     }
 }
+
+#if DEBUG
+extension ArtistPageModel {
+    func seedForPreview(profile: SCUser, all: [SCStreamItem], tracks: [SCTrack], popular: [SCTrack] = [],
+                        albums: [SCPlaylist] = [], playlists: [SCPlaylist] = [], reposts: [SCStreamItem] = [],
+                        likes: [SCLikeItem] = [], related: [SCUser] = [], followers: [SCUser] = [],
+                        comments: [SCUserComment] = [], links: [SCWebProfile] = []) {
+        self.profile = profile
+        allPages.seedForPreview(all)
+        trackPages.seedForPreview(tracks)
+        self.popular = popular
+        self.albums = albums
+        self.playlists = playlists
+        self.reposts = reposts
+        self.likes = likes
+        self.related = related
+        self.followers = followers
+        self.comments = comments
+        self.links = links
+        loadedTabs = Set(ArtistTab.allCases)
+        railLoaded = true
+    }
+}
+#endif

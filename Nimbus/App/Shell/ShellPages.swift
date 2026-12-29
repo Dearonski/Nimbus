@@ -9,7 +9,11 @@ struct ShellPages {
     nonisolated static let space = "shell"
 
     func page(for object: AnyHashable) -> AnyView {
-        let page: AnyView = switch object {
+        dressed(content(for: object), as: object)
+    }
+
+    func content(for object: AnyHashable) -> AnyView {
+        switch object {
         case let user as SCUser: AnyView(ArtistView(user: user, model: model))
         case let track as SCTrack: AnyView(TrackDetailView(track: track, model: model))
         case let playlist as SCPlaylist: AnyView(PlaylistPage(playlist: playlist, model: model))
@@ -17,6 +21,9 @@ struct ShellPages {
         case let list as ProfileList: AnyView(ProfileListView(list: list, model: model))
         default: AnyView(DetailContent(model: model, section: object as? LibrarySection ?? shell.section ?? .home))
         }
+    }
+
+    func dressed(_ page: AnyView, as object: AnyHashable) -> AnyView {
         let shell = shell
         return AnyView(
             page

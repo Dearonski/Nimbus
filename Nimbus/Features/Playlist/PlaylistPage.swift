@@ -294,10 +294,13 @@ final class PlaylistPageModel {
 
 #if DEBUG
 extension PlaylistPageModel {
-    func seedForPreview(tracks: [SCTrack], likers: [SCUser] = []) {
+    func seedForPreview(tracks: [SCTrack], likers: [SCUser] = [], reposters: [SCUser] = [], author: SCUser? = nil) {
         self.tracks = tracks
         self.likers = likers
+        self.reposters = reposters
+        self.author = author
         isLoading = false
+        hasLoaded = true
     }
 }
 #endif

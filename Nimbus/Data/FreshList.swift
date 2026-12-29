@@ -61,3 +61,13 @@ final class FreshList<Item> {
         freshness.reset()
     }
 }
+
+#if DEBUG
+extension FreshList {
+    func seedForPreview(_ items: [Item]) {
+        self.items = items
+        error = nil
+        freshness.finish(loaded: true)
+    }
+}
+#endif

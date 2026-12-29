@@ -117,7 +117,7 @@ final class PlayerEngine {
     private var warmTask: Task<Void, Never>?
     private let sessions: SessionStore
     @ObservationIgnored private var nowPlaying: NowPlayingBridge?
-    @ObservationIgnored let castDiscovery = CastDiscovery()
+    @ObservationIgnored let castDiscovery: CastDiscovery
     private(set) var cast: CastSession?
     private(set) var castConnecting: CastDevice?
     @ObservationIgnored private var castTicker: Task<Void, Never>?
@@ -132,9 +132,11 @@ final class PlayerEngine {
     private var isSeeking = false
     private var seekToken = 0
 
-    init(api: SoundCloudAPI, sessions: SessionStore = .standard) {
+    // Sandboxed, the engine leaves the media keys, Now Playing and the network's speakers to the app's own.
+    init(api: SoundCloudAPI, sessions: SessionStore = .standard, isSandboxed: Bool = false) {
         self.api = api
         self.sessions = sessions
+        castDiscovery = CastDiscovery(browses: !isSandboxed)
         reporter = PlayReporter(api: api)
         autoplayRelated = UserDefaults.standard.object(forKey: Self.autoplayKey) as? Bool ?? true
         let volume = UserDefaults.standard.object(forKey: Self.volumeKey) as? Float ?? 1
@@ -153,7 +155,7 @@ final class PlayerEngine {
         decks.onTick = { [weak self] seconds, length in self?.tick(seconds, itemDuration: length) }
         decks.onStatus = { [weak self] status in self?.deckDidChange(to: status) }
         decks.onItem = { [weak self] event in self?.item(event) }
-        nowPlaying = NowPlayingBridge(engine: self)
+        if !isSandboxed { nowPlaying = NowPlayingBridge(engine: self) }
     }
 
     private func tick(_ seconds: Double, itemDuration: Double?) {

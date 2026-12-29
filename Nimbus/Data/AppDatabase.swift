@@ -43,10 +43,18 @@ nonisolated struct CollectionItemRecord: Codable, FetchableRecord, PersistableRe
 nonisolated final class AppDatabase: Sendable {
     private let dbQueue: DatabaseQueue
 
-    init() throws {
+    convenience init() throws {
         let support = try FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        dbQueue = try DatabaseQueue(path: support.appendingPathComponent("nimbus.sqlite").path)
+        try self.init(queue: DatabaseQueue(path: support.appendingPathComponent("nimbus.sqlite").path))
+    }
+
+    static func inMemory() throws -> AppDatabase {
+        try AppDatabase(queue: DatabaseQueue())
+    }
+
+    private init(queue: DatabaseQueue) throws {
+        dbQueue = queue
         try Self.migrator.migrate(dbQueue)
     }
 

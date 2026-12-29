@@ -52,3 +52,13 @@ final class GenreCharts {
         return nil
     }
 }
+
+#if DEBUG
+extension GenreCharts {
+    func seedForPreview(_ playlist: SCPlaylist, for genre: SCGenre, covers: [String] = []) {
+        playlists[genre.slug] = playlist
+        self.covers[genre.slug] = covers
+        coverLoads.insert(genre.slug)
+    }
+}
+#endif

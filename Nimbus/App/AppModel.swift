@@ -9,11 +9,11 @@ final class AppModel {
     let library: LibraryStore
     let pages = PageModels()
     let likesControls = LikesControls()
-    let searchControls = SearchControls()
-    let playlistsControls = CollectionControls(section: .playlists)
-    let albumsControls = CollectionControls(section: .albums)
-    let stationsControls = CollectionControls(section: .stations)
-    let historyControls = HistoryControls()
+    let searchControls: SearchControls
+    let playlistsControls: CollectionControls
+    let albumsControls: CollectionControls
+    let stationsControls: CollectionControls
+    let historyControls: HistoryControls
 
     func collectionControls(for section: LibrarySection) -> CollectionControls {
         switch section {
@@ -46,12 +46,26 @@ final class AppModel {
     private static let signInResetKey = "signInResetVersion"
 
     @ObservationIgnored private var webSessionClearing: Task<Void, Never>?
+    // The web cookie jar is the app's, shared by every WebKit view: a sandbox must never sync or clear it.
+    private let isSandboxed: Bool
 
-    init() {
-        let api = SoundCloudAPI()
+    // A sandbox is a second model beside the app's: no token, no disk, no Now Playing — for the design catalog.
+    init(connection: SoundCloudAPI.Connection = .live) {
+        let isSandboxed = connection != .live
+        self.isSandboxed = isSandboxed
+        let api = SoundCloudAPI(connection: connection)
         self.api = api
-        self.player = PlayerEngine(api: api)
-        self.library = LibraryStore(api: api)
+        self.player = PlayerEngine(api: api, sessions: isSandboxed ? .discarding : .standard, isSandboxed: isSandboxed)
+        self.library = LibraryStore(api: api, isSandboxed: isSandboxed)
+        self.searchControls = SearchControls(persists: !isSandboxed)
+        self.playlistsControls = CollectionControls(section: .playlists, persists: !isSandboxed)
+        self.albumsControls = CollectionControls(section: .albums, persists: !isSandboxed)
+        self.stationsControls = CollectionControls(section: .stations, persists: !isSandboxed)
+        self.historyControls = HistoryControls(persists: !isSandboxed)
+        guard !isSandboxed else {
+            isAuthenticated = true
+            return
+        }
         let resetDue = UserDefaults.standard.integer(forKey: Self.signInResetKey) < Self.signInResetVersion
         if resetDue {
             api.auth.clear()
@@ -94,12 +108,14 @@ final class AppModel {
     }
 
     private func clearWebSession() {
+        guard !isSandboxed else { return }
         webSessionClearing = Task { await WebSessionCookies.clear() }
     }
 
     /// Puts back the queue from the previous launch, paused. Only a window around the current track
     /// is resolved up front; the rest follows through the same batch call the lazy queues use.
     func restoreSession() async {
+        guard !isSandboxed else { return }
         await WebSessionCookies.sync()
         guard let session = player.storedSession() else { return }
         let window = session.window

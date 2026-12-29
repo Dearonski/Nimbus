@@ -6,7 +6,7 @@ import os
 /// Requests themselves live in `Endpoints/`; this file is the transport they go through.
 
 actor SoundCloudAPI {
-    let auth = AuthSession()
+    let auth: AuthSession
 
     private static let webUserAgent =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
@@ -18,6 +18,18 @@ actor SoundCloudAPI {
 
     private let decoder = JSONDecoder()
     private static let log = Logger(subsystem: "io.github.dearonski.Nimbus", category: "api")
+
+    // Anything but live stops a request before the network, so the design catalog's pages draw their real states.
+    enum Connection {
+        case live, lost, silent
+    }
+
+    private let connection: Connection
+
+    init(connection: Connection = .live) {
+        self.connection = connection
+        auth = AuthSession(usesKeychain: connection == .live)
+    }
 
     func allIDs(_ endpoint: SCEndpoint<SCIDPage>, cap: Int) async throws -> [Int] {
         var ids: [Int] = []
@@ -101,6 +113,12 @@ actor SoundCloudAPI {
     /// Renews an expired token before suspecting the client_id: the JWT runs out daily, a scrape costs a dozen requests.
     func authorized(clientID use: ClientIDUse,
                     _ send: (_ token: String, _ clientID: String?) async throws -> (Data, Int)) async throws -> (Data, Int) {
+        switch connection {
+        case .live: break
+        case .lost: throw URLError(.notConnectedToInternet)
+        case .silent:
+            while true { try await Task.sleep(for: .seconds(3_600)) }
+        }
         guard var token = await auth.current() else { throw SCError.notAuthenticated }
         var clientID: String?
         var rotateOn: Set<Int> = []

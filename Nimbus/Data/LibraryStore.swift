@@ -83,14 +83,14 @@ final class LibraryStore {
     /// every loader checks the epoch it started in before writing its answer anywhere.
     private var epoch = 0
 
-    init(api: SoundCloudAPI) {
+    init(api: SoundCloudAPI, isSandboxed: Bool = false) {
         self.api = api
-        let cache = TrackCache()
+        let cache = TrackCache(inMemory: isSandboxed)
         self.cache = cache
         let account = AccountID(api: api)
         self.account = account
         search = SearchModel(api: api, database: cache.database)
-        activity = ActivityStore(api: api)
+        activity = ActivityStore(api: api, persists: !isSandboxed)
         genreCharts = GenreCharts(api: api)
 
         likedTracks = OptimisticSet { id, on in
@@ -739,3 +739,16 @@ private final class AccountID {
         cached = nil
     }
 }
+
+#if DEBUG
+extension LibraryStore {
+    func seedForPreview(me: SCUser) {
+        meUser = me
+    }
+
+    func seedHistoryForPreview(playedAt: [Int: Date], contexts: [RecentContext]) {
+        historyPlayedAt = playedAt
+        recentContextList.seedForPreview(contexts)
+    }
+}
+#endif

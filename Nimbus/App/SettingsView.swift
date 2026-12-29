@@ -18,19 +18,54 @@ nonisolated enum Preference {
     static var notifiesActivity: Bool { UserDefaults.standard.bool(forKey: notifiesActivityKey) }
 }
 
+enum SettingsTab: CaseIterable, Identifiable {
+    case general, playback, account, advanced
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .general: "General"
+        case .playback: "Playback"
+        case .account: "Account"
+        case .advanced: "Advanced"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .general: "gearshape"
+        case .playback: "play.circle"
+        case .account: "person.crop.circle"
+        case .advanced: "gearshape.2"
+        }
+    }
+}
+
 struct SettingsView: View {
     let model: AppModel
     let updates: Updates
     let showWindow: () -> Void
 
+    static let width: CGFloat = 520
+
     var body: some View {
         TabView {
-            Tab("General", systemImage: "gearshape") { GeneralPane(model: model, updates: updates) }
-            Tab("Playback", systemImage: "play.circle") { PlaybackPane(player: model.player) }
-            Tab("Account", systemImage: "person.crop.circle") { AccountPane(model: model, showWindow: showWindow) }
-            Tab("Advanced", systemImage: "gearshape.2") { AdvancedPane() }
+            ForEach(SettingsTab.allCases) { tab in
+                Tab(tab.title, systemImage: tab.systemImage) { pane(tab) }
+            }
         }
-        .frame(width: 520)
+        .frame(width: Self.width)
+    }
+
+    @ViewBuilder
+    func pane(_ tab: SettingsTab) -> some View {
+        switch tab {
+        case .general: GeneralPane(model: model, updates: updates)
+        case .playback: PlaybackPane(player: model.player)
+        case .account: AccountPane(model: model, showWindow: showWindow)
+        case .advanced: AdvancedPane()
+        }
     }
 }
 

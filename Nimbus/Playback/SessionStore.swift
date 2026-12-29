@@ -29,6 +29,7 @@ nonisolated struct SessionStore: Sendable {
 
     static let standard = SessionStore(
         url: ProcessInfo.isRunningForPreviews ? nil : URL.applicationSupportDirectory.appending(path: "session.json"))
+    static let discarding = SessionStore(url: nil)
 
     func load() -> PlayerEngine.Session? {
         guard let url, let data = try? Data(contentsOf: url),

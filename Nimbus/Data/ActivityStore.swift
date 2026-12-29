@@ -9,12 +9,14 @@ final class ActivityStore {
     var items: [SCActivity] { list.items }
 
     // There is no unread count in the API, so "new" is anything after the newest event the page has shown.
-    private(set) var seenUntil: Date? = UserDefaults.standard.object(forKey: Keys.seen) as? Date {
-        didSet { UserDefaults.standard.set(seenUntil, forKey: Keys.seen) }
+    private(set) var seenUntil: Date? = nil {
+        didSet { if persists { UserDefaults.standard.set(seenUntil, forKey: Keys.seen) } }
     }
-    private var notifiedUntil: Date? = UserDefaults.standard.object(forKey: Keys.notified) as? Date {
-        didSet { UserDefaults.standard.set(notifiedUntil, forKey: Keys.notified) }
+    private var notifiedUntil: Date? = nil {
+        didSet { if persists { UserDefaults.standard.set(notifiedUntil, forKey: Keys.notified) } }
     }
+    // A sandboxed store neither reads nor moves the app's marks, and never notifies.
+    private let persists: Bool
 
     var unseenCount: Int {
         guard let seenUntil else { return 0 }
@@ -23,7 +25,12 @@ final class ActivityStore {
 
     private var newest: Date? { items.compactMap(\.date).max() }
 
-    init(api: SoundCloudAPI) {
+    init(api: SoundCloudAPI, persists: Bool = true) {
+        self.persists = persists
+        if persists {
+            seenUntil = UserDefaults.standard.object(forKey: Keys.seen) as? Date
+            notifiedUntil = UserDefaults.standard.object(forKey: Keys.notified) as? Date
+        }
         list.fetch = { try await api.activities() }
     }
 
@@ -37,7 +44,7 @@ final class ActivityStore {
         guard let newest else { return reached }
         // A first load counts nothing as new: a year of old follows is not news.
         if seenUntil == nil { seenUntil = newest }
-        if let notifiedUntil, Preference.notifiesActivity {
+        if persists, let notifiedUntil, Preference.notifiesActivity {
             notify(items.filter { ($0.date ?? .distantPast) > notifiedUntil })
         }
         if notifiedUntil.map({ newest > $0 }) ?? true { notifiedUntil = newest }
@@ -84,3 +91,12 @@ final class ActivityStore {
         static let notified = "activityNotifiedUntil"
     }
 }
+
+#if DEBUG
+extension ActivityStore {
+    func seedForPreview(_ items: [SCActivity], seenUntil: Date?) {
+        list.seedForPreview(items)
+        self.seenUntil = seenUntil
+    }
+}
+#endif

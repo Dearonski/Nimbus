@@ -15,14 +15,21 @@ actor AuthSession {
     // Each refresh rotates the refresh token too, so a burst of 401s must share one or the rest spend a stale one.
     private var refreshing: Task<WebSessionCookies.Refresh, Never>?
     private var unavailableSince: Date?
+    private nonisolated let usesKeychain: Bool
 
-    nonisolated var token: String? { SecretStore.get(Self.account) }
+    init(usesKeychain: Bool = true) {
+        self.usesKeychain = usesKeychain
+    }
+
+    nonisolated var token: String? { usesKeychain ? SecretStore.get(Self.account) : nil }
 
     nonisolated func store(_ token: String) {
+        guard usesKeychain else { return }
         SecretStore.set(token, for: Self.account)
     }
 
     nonisolated func clear() {
+        guard usesKeychain else { return }
         SecretStore.remove(Self.account)
     }
 

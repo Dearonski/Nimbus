@@ -23,9 +23,14 @@ final class CastDiscovery {
     private(set) var devices: [CastDevice] = []
     private(set) var isDenied = false
     @ObservationIgnored private var browser: NWBrowser?
+    private let browses: Bool
+
+    init(browses: Bool = true) {
+        self.browses = browses
+    }
 
     func start() {
-        guard browser == nil, !ProcessInfo.isRunningForPreviews else { return }
+        guard browser == nil, browses, !ProcessInfo.isRunningForPreviews else { return }
         let browser = NWBrowser(for: .bonjourWithTXTRecord(type: "_googlecast._tcp", domain: nil), using: .tcp)
         browser.stateUpdateHandler = { [weak self] state in
             MainActor.assumeIsolated { self?.changed(to: state) }

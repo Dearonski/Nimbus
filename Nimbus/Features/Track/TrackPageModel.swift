@@ -176,13 +176,15 @@ final class TrackPageModel {
 
 #if DEBUG
 extension TrackPageModel {
-    func seedForPreview(comments: [SCComment] = [], fans: SCTopFans? = nil,
-                        related: [SCTrack] = [], playlists: [SCPlaylist] = [], author: SCUser? = nil) {
+    func seedForPreview(comments: [SCComment] = [], fans: SCTopFans? = nil, related: [SCTrack] = [],
+                        albums: [SCPlaylist] = [], playlists: [SCPlaylist] = [], author: SCUser? = nil) {
         commentPages.seedForPreview(comments)
         self.fans = fans
         self.related = related
+        self.albums = albums
         self.playlists = playlists
         self.author = author
+        hasLoaded = true
     }
 }
 #endif

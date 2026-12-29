@@ -43,7 +43,14 @@ final class SearchControls {
     // Return in the field; a pasted link opens on it.
     private(set) var submits = 0
 
-    private(set) var recents: [String] = UserDefaults.standard.stringArray(forKey: recentsKey) ?? []
+    private(set) var recents: [String]
+    // The design catalog's sandbox must neither show nor overwrite the account's searches.
+    private let persists: Bool
+
+    init(persists: Bool = true) {
+        self.persists = persists
+        recents = persists ? UserDefaults.standard.stringArray(forKey: Self.recentsKey) ?? [] : []
+    }
 
     var sortOptions: [SearchSort] { SearchSort.options(in: scope) }
     var isBlank: Bool { query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -63,12 +70,12 @@ final class SearchControls {
         var list = recents.filter { $0.caseInsensitiveCompare(query) != .orderedSame }
         list.insert(query, at: 0)
         recents = Array(list.prefix(Self.recentsKept))
-        UserDefaults.standard.set(recents, forKey: Self.recentsKey)
+        if persists { UserDefaults.standard.set(recents, forKey: Self.recentsKey) }
     }
 
     func clearRecents() {
         recents = []
-        UserDefaults.standard.removeObject(forKey: Self.recentsKey)
+        if persists { UserDefaults.standard.removeObject(forKey: Self.recentsKey) }
     }
 }
 

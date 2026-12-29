@@ -101,3 +101,24 @@ final class SearchModel {
         playlists = nil
     }
 }
+
+#if DEBUG
+extension SearchModel {
+    func seedForPreview(tracks: [SCTrack], users: [SCUser], albums: [SCPlaylist], playlists: [SCPlaylist],
+                        local: [SCTrack] = []) {
+        task?.cancel()
+        isSearching = false
+        self.tracks = Self.seeded(tracks)
+        self.users = Self.seeded(users)
+        self.albums = Self.seeded(albums)
+        self.playlists = Self.seeded(playlists)
+        localResults = local
+    }
+
+    private static func seeded<Item: Identifiable>(_ items: [Item]) -> Pager<Item> {
+        let pager = Pager<Item>(first: { throw CancellationError() }, next: { _ in throw CancellationError() })
+        pager.seedForPreview(items)
+        return pager
+    }
+}
+#endif
