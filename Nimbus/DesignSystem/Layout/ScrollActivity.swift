@@ -90,6 +90,27 @@ final class ScrollAwareHostingView<Content: View>: NSHostingView<Content> {
     override var acceptsFirstResponder: Bool {
         ScrollActivity.isLive ? false : super.acceptsFirstResponder
     }
+
+    @available(macOS 27.0, *)
+    override func beginDraggingSession(items: [NSDraggingItem], gesture: NSGestureRecognizer,
+                                       source: any NSDraggingSource) -> NSDraggingSession? {
+        center(items, on: gesture.location(in: self))
+        return super.beginDraggingSession(items: items, gesture: gesture, source: source)
+    }
+
+    override func beginDraggingSession(with items: [NSDraggingItem], event: NSEvent,
+                                       source: any NSDraggingSource) -> NSDraggingSession {
+        center(items, on: convert(event.locationInWindow, from: nil))
+        return super.beginDraggingSession(with: items, event: event, source: source)
+    }
+
+    // SwiftUI centres a drag preview on the view it came from, which on a wide card is far from the pointer.
+    private func center(_ items: [NSDraggingItem], on point: NSPoint) {
+        for item in items {
+            item.draggingFrame.origin = NSPoint(x: point.x - item.draggingFrame.width / 2,
+                                                y: point.y - item.draggingFrame.height / 2)
+        }
+    }
 }
 
 extension View {

@@ -145,6 +145,21 @@ nonisolated struct QueueState: Sendable {
         return true
     }
 
+    // Between two rows, as dropped. Never above the track on air: there it would count as already played.
+    @discardableResult
+    mutating func insert(_ track: SCTrack, at position: Int, currentID: Int) -> Bool {
+        guard track.id != currentID, let current = tracks.firstIndex(where: { $0.id == currentID }) else { return false }
+        let row = min(max(position, current + 1), tracks.count)
+        let above = tracks[..<row].last { $0.id != track.id }?.id ?? currentID
+        tracks.removeAll { $0.id == track.id }
+        originalOrder.removeAll { $0.id == track.id }
+        currentIndex = tracks.firstIndex { $0.id == currentID } ?? currentIndex
+        tracks.insert(track, at: (tracks.firstIndex { $0.id == above } ?? currentIndex) + 1)
+        let original = originalOrder.firstIndex { $0.id == above }.map { $0 + 1 } ?? originalOrder.count
+        originalOrder.insert(track, at: original)
+        return true
+    }
+
     mutating func move(from source: IndexSet, to destination: Int, currentID: Int?) {
         let moving = source.filter(tracks.indices.contains).map { tracks[$0] }
         var rest = tracks.indices.filter { !source.contains($0) }.map { tracks[$0] }

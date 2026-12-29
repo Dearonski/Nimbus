@@ -270,6 +270,11 @@ final class PlayerEngine {
         enqueue(track, next: false)
     }
 
+    func insert(_ track: SCTrack, at position: Int) {
+        guard track.isPlayable, let current = currentTrack, !queue.isEmpty else { return enqueue(track, next: false) }
+        state.insert(track, at: position, currentID: current.id)
+    }
+
     private func enqueue(_ track: SCTrack, next: Bool) {
         guard track.isPlayable else { return }
         // With an empty queue this just plays it.

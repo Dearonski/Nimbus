@@ -27,7 +27,7 @@ struct QueuePanel: View {
     var previewDrag: (id: Int, y: CGFloat)? = nil
 
     private static let contentSpace = "queueContent"
-    private static let listPadding: CGFloat = 4
+    fileprivate static let listPadding: CGFloat = 4
     private static let animatedScrollRows = 6
 
     /// Row being dragged and where the pointer is inside the list's own content. Tracking the
@@ -37,6 +37,8 @@ struct QueuePanel: View {
     @State private var pointerY: CGFloat = 0
     @State private var scroll = ScrollOffset()
     @State private var scrolledIndex: Int?
+    // The gap a track from a list would drop into, counted in rows from the top.
+    @State private var dropGap: Int?
 
     /// No count in the header: the liked-track ids include deleted and private tracks that
     /// `/tracks?ids=` never returns, so any exact figure would tick downwards as the tail resolves.
@@ -55,6 +57,7 @@ struct QueuePanel: View {
                 queueList
             }
         }
+        .animation(.snappy(duration: 0.15), value: dropGap)
     }
 
     private var header: some View {
@@ -83,6 +86,12 @@ struct QueuePanel: View {
             Text("Queue is empty").font(.system(size: 12)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onDrop(of: [TrackDrag.type], isTargeted: nil) {
+            guard let track = TrackDrag.take($0), track.isPlayable else { return false }
+            player.playLater(track)
+            return true
+        }
     }
 
     /// A plain stack rather than List: List's `.onMove` only reorders once the drag ends, while
@@ -101,6 +110,14 @@ struct QueuePanel: View {
                 }
                 .padding(.vertical, Self.listPadding)
                 .coordinateSpace(.named(Self.contentSpace))
+                .overlay(alignment: .top) {
+                    if let dropGap {
+                        Capsule().fill(.tint)
+                            .frame(height: 2)
+                            .padding(.horizontal, 14)
+                            .offset(y: Self.listPadding + CGFloat(dropGap) * Self.rowHeight - 1)
+                    }
+                }
             }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y
@@ -115,6 +132,7 @@ struct QueuePanel: View {
                         .allowsHitTesting(false)
                 }
             }
+            .onDrop(of: [TrackDrag.type], delegate: QueueDrop(player: player, scroll: scroll, gap: $dropGap))
             .task(id: player.currentTrack?.id) {
                 guard draggingID == nil, let id = player.currentTrack?.id else { return }
                 let index = player.currentIndex
@@ -187,6 +205,33 @@ struct QueuePanel: View {
         withAnimation(.snappy(duration: 0.2)) {
             player.removeFromQueue(atOffsets: IndexSet(integer: index))
         }
+    }
+}
+
+private struct QueueDrop: DropDelegate {
+    let player: PlayerEngine
+    let scroll: ScrollOffset
+    @Binding var gap: Int?
+
+    private func row(at info: DropInfo) -> Int {
+        let y = info.location.y + scroll.y - QueuePanel.listPadding
+        let nearest = Int((y / QueuePanel.rowHeight).rounded())
+        return min(max(nearest, player.currentIndex + 1), player.queue.count)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let row = row(at: info)
+        if gap != row { gap = row }
+        return DropProposal(operation: .copy)
+    }
+
+    func dropExited(info: DropInfo) { gap = nil }
+
+    func performDrop(info: DropInfo) -> Bool {
+        gap = nil
+        guard let track = TrackDrag.take(info.itemProviders(for: [TrackDrag.type])), track.isPlayable else { return false }
+        withAnimation(.snappy(duration: 0.2)) { player.insert(track, at: row(at: info)) }
+        return true
     }
 }
 

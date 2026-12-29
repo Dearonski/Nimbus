@@ -4,6 +4,11 @@ extension View {
     func trackContextMenu(_ track: SCTrack, player: PlayerEngine) -> some View {
         modifier(TrackContextMenu(track: track, player: player))
     }
+
+    // What every track in a list or a grid answers to: a right-click and a drag.
+    func trackActions(_ track: SCTrack, player: PlayerEngine, dragsAsChip: Bool = true) -> some View {
+        trackContextMenu(track, player: player).trackDragSource(track, asChip: dragsAsChip)
+    }
 }
 
 /// Everything a track can do that isn't worth a button of its own — the row itself keeps only play,

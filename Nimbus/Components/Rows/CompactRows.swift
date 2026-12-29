@@ -53,7 +53,7 @@ struct RecentPill: View {
         .buttonStyle(.plain)
         .onScrollSafeHover { hovering = $0 }
         .help(track.lockNote ?? "")
-        .trackContextMenu(track, player: player)
+        .trackActions(track, player: player, dragsAsChip: false)
     }
 
     private func play() {
@@ -141,6 +141,6 @@ struct ChartRow: View {
         .onScrollSafeHover { hovering = $0 }
         .onTapGesture(count: 2) { Task { await queue.start(track, on: player) } }
         .help(track.lockNote ?? "")
-        .trackContextMenu(track, player: player)
+        .trackActions(track, player: player, dragsAsChip: false)
     }
 }

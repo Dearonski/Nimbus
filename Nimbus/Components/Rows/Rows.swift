@@ -83,7 +83,7 @@ struct TrackRow: View {
         .onScrollSafeHover(resetOn: track.id) { hovering = $0 }
         .onTapGesture(count: 2) { play() }
         .help(track.lockNote ?? "")
-        .trackContextMenu(track, player: player)
+        .trackActions(track, player: player)
     }
 
     private var titles: some View {

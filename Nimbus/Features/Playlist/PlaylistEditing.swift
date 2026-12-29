@@ -45,6 +45,46 @@ func createEmptyPlaylist(_ model: AppModel) {
     }
 }
 
+@MainActor
+enum PlaylistAdding {
+    static func create(with track: SCTrack, in library: LibraryStore) {
+        ShellSheet.present { close in
+            NewPlaylistSheet(cover: track, close: close) { title, isPrivate in
+                _ = try await library.createPlaylist(title: title, isPrivate: isPrivate, with: [track])
+                close()
+            }
+        }
+    }
+
+    static func add(_ track: SCTrack, to playlist: SCPlaylist, in library: LibraryStore, player: PlayerEngine) {
+        Task {
+            do {
+                if try await !library.add(track, to: playlist) {
+                    player.report("“\(track.title)” is already in “\(playlist.title)”")
+                }
+            } catch {
+                player.report("Couldn't add to “\(playlist.title)”: \(error.surfaced())")
+            }
+        }
+    }
+
+    // For a track dropped where there is no one playlist to mean: asks which, under the pointer.
+    static func choose(for track: SCTrack, in library: LibraryStore, player: PlayerEngine) {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.addItem(.running("New Playlist…") { create(with: track, in: library) })
+        let own = library.ownPlaylists
+        if !own.isEmpty { menu.addItem(.separator()) }
+        for playlist in own {
+            let isIn = playlist.trackIDs.contains(track.id)
+            menu.addItem(.running(playlist.title, enabled: !isIn, isOn: isIn) {
+                add(track, to: playlist, in: library, player: player)
+            })
+        }
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+}
+
 struct AddToPlaylistMenu: View {
     let track: SCTrack
     let player: PlayerEngine
@@ -54,7 +94,7 @@ struct AddToPlaylistMenu: View {
     var body: some View {
         if let library, library.meUser != nil {
             Menu("Add to Playlist", systemImage: "text.badge.plus") {
-                Button("New Playlist…") { create(in: library) }
+                Button("New Playlist…") { PlaylistAdding.create(with: track, in: library) }
                 let own = library.ownPlaylists
                 if !own.isEmpty { Divider() }
                 ForEach(own) { playlist in
@@ -62,33 +102,11 @@ struct AddToPlaylistMenu: View {
                     if playlist.trackIDs.contains(track.id) {
                         Button(playlist.title, systemImage: "checkmark") {}.disabled(true)
                     } else {
-                        Button(playlist.title) { add(to: playlist, in: library) }
+                        Button(playlist.title) { PlaylistAdding.add(track, to: playlist, in: library, player: player) }
                     }
                 }
             }
             .disabled(!track.isPlayable)
-        }
-    }
-
-    private func create(in library: LibraryStore) {
-        let track = track
-        ShellSheet.present { close in
-            NewPlaylistSheet(cover: track, close: close) { title, isPrivate in
-                _ = try await library.createPlaylist(title: title, isPrivate: isPrivate, with: [track])
-                close()
-            }
-        }
-    }
-
-    private func add(to playlist: SCPlaylist, in library: LibraryStore) {
-        Task {
-            do {
-                if try await !library.add(track, to: playlist) {
-                    player.report("“\(track.title)” is already in “\(playlist.title)”")
-                }
-            } catch {
-                player.report("Couldn't add to “\(playlist.title)”: \(error.surfaced())")
-            }
         }
     }
 }

@@ -145,6 +145,35 @@ struct QueueStateTests {
         #expect(!onAir)
     }
 
+    @Test func aDroppedTrackLandsInItsGap() {
+        var state = Self.installed(Array(1...5))
+        state.currentIndex = 1
+        state.insert(Self.track(9), at: 4, currentID: 2)
+        #expect(state.tracks.map(\.id) == [1, 2, 3, 4, 9, 5])
+        #expect(state.originalOrder.map(\.id) == [1, 2, 3, 4, 9, 5])
+        state.insert(Self.track(1), at: 6, currentID: 2)
+        #expect(state.tracks.map(\.id) == [2, 3, 4, 9, 5, 1])
+        #expect(state.current?.id == 2)
+    }
+
+    @Test func aTrackDroppedAboveTheCurrentOnePlaysNext() {
+        var state = Self.installed(Array(1...5))
+        state.currentIndex = 2
+        state.insert(Self.track(9), at: 0, currentID: 3)
+        #expect(state.tracks.map(\.id) == [1, 2, 3, 9, 4, 5])
+        let onAir = state.insert(Self.track(3), at: 5, currentID: 3)
+        #expect(!onAir)
+        #expect(state.tracks.map(\.id) == [1, 2, 3, 9, 4, 5])
+    }
+
+    @Test func droppingARowIntoItsOwnGapChangesNothing() {
+        var state = Self.installed(Array(1...5))
+        state.insert(Self.track(4), at: 3, currentID: 1)
+        #expect(state.tracks.map(\.id) == [1, 2, 3, 4, 5])
+        state.insert(Self.track(4), at: 4, currentID: 1)
+        #expect(state.tracks.map(\.id) == [1, 2, 3, 4, 5])
+    }
+
     @Test func dragKeepsTheCurrentTrackCurrent() {
         var state = Self.installed(Array(1...5))
         state.currentIndex = 2

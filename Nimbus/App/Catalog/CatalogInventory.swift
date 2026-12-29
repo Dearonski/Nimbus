@@ -7,7 +7,7 @@ enum CatalogInventory {
         let surfaces: [String]
     }
 
-    static let stamp = "29.12.2026 · e89fa52"
+    static let stamp = "29.12.2026 · 6e67014"
 
     static let surfaces: [String: [String]] = [
         ".adaptiveMetrics()": ["Window shell"],
@@ -32,7 +32,9 @@ enum CatalogInventory {
         ".shadow()": ["Artist", "Full player", "Home", "Player pill", "Playlist", "Playlist editing", "Queue", "Track", "Window shell"],
         ".skeletonPhase": ["Activity", "Artist", "Following", "Genre", "Home", "Library", "Profile lists", "Search"],
         ".standsForScrollingPage()": ["Artist", "Genre", "Search"],
-        ".trackContextMenu()": ["Artist", "Feed", "Genre", "Home", "Library", "Likes", "Playlist", "Profile lists", "Queue", "Search", "Track"],
+        ".trackActions()": ["Artist", "Feed", "Genre", "Home", "Library", "Likes", "Playlist", "Profile lists", "Search", "Track"],
+        ".trackContextMenu()": ["Queue"],
+        ".trackDragSource()": ["Artist", "Feed", "Genre", "Home", "Library", "Likes", "Playlist", "Profile lists", "Search", "Track"],
         "AccountRow": ["Sidebar"],
         "ActivityPopover": ["Activity"],
         "ActivityRow": ["Activity"],
@@ -112,7 +114,7 @@ enum CatalogInventory {
         "LikeCard": ["Artist", "Feed", "Library", "Likes", "Profile lists"],
         "LikeCardsSkeleton": ["Artist"],
         "LikesView": ["Likes"],
-        "LinkMenuItems": ["Artist", "Feed", "Genre", "Home", "Library", "Likes", "Playlist", "Profile lists", "Queue", "Search", "Track"],
+        "LinkMenuItems": ["Artist", "Genre", "Library", "Playlist", "Queue", "Track"],
         "ListPaging": ["Artist", "Feed", "Library", "Library collections", "Likes", "Playlist", "Profile lists", "Track"],
         "ListPhase": ["Activity", "Artist", "Feed", "Following", "Home", "Library", "Library collections", "Likes", "Playlist", "Profile lists", "Track"],
         "ListPlaceholder": ["Artist", "Feed", "Library", "Library collections", "Likes", "Playlist", "Profile lists", "Track"],
@@ -124,6 +126,7 @@ enum CatalogInventory {
         "MediaCard": ["Genre", "Home", "Library", "Library collections", "Likes", "Search"],
         "MyProfileActions": ["Artist"],
         "MyProfileView": ["Profile"],
+        "NSMenuItem.running": ["Playlist editing"],
         "NavButton": ["Artist", "Feed", "Following", "Genre", "Home", "Library", "Library collections", "Likes", "Playlist", "Profile lists", "Search", "Track"],
         "Navigator": ["Activity", "Artist", "Feed", "Following", "Genre", "Home", "Library", "Library collections", "Likes", "Playlist", "Profile lists", "Search", "Track", "Window shell"],
         "NewPlaylistSheet": ["Playlist editing"],
@@ -211,8 +214,9 @@ enum CatalogInventory {
         "TrackCard": ["Likes"],
         "TrackCommentsHeader": ["Track"],
         "TrackDetailView": ["Track"],
+        "TrackDrag": ["Artist", "Feed", "Genre", "Home", "Library", "Likes", "Playlist", "Profile lists", "Queue", "Search", "Sidebar", "Track"],
         "TrackHero": ["Track"],
-        "TrackMenuContent": ["Artist", "Feed", "Genre", "Home", "Library", "Likes", "Playlist", "Profile lists", "Queue", "Search", "Track"],
+        "TrackMenuContent": ["Genre", "Library", "Playlist", "Queue", "Track"],
         "TrackRail": ["Track"],
         "TrackRow": ["Genre", "Library", "Playlist"],
         "TrackRowsSkeleton": ["Genre"],
@@ -242,7 +246,7 @@ enum CatalogInventory {
     ]
 
     static let fontSizes: [Literal] = [
-        Literal(value: "11", count: 44, surfaces: ["Activity", "Artist", "Full player", "Library", "Player pill", "Playlist", "Profile", "Queue", "Track", "Welcome", "kit"]),
+        Literal(value: "11", count: 45, surfaces: ["Activity", "Artist", "Full player", "Library", "Player pill", "Playlist", "Profile", "Queue", "Track", "Welcome", "kit"]),
         Literal(value: "12", count: 37, surfaces: ["Activity", "Artist", "Full player", "Library collections", "Likes", "Output picker", "Playlist", "Profile", "Queue", "Search", "Track", "Welcome", "Window shell", "kit"]),
         Literal(value: "13", count: 25, surfaces: ["Activity", "Home", "Output picker", "Playlist", "Profile", "Queue", "Sidebar", "Track", "Welcome", "kit"]),
         Literal(value: "13 semibold", count: 13, surfaces: ["Activity", "Artist", "Output picker", "Player pill", "Queue", "Welcome", "kit"]),
@@ -251,8 +255,8 @@ enum CatalogInventory {
         Literal(value: "13 medium", count: 6, surfaces: ["Home", "Library", "Player pill", "Search", "kit"]),
         Literal(value: "14", count: 6, surfaces: ["Output picker", "Queue", "Welcome", "kit"]),
         Literal(value: "11.5", count: 5, surfaces: ["Artist", "Output picker", "Track"]),
+        Literal(value: "12 medium", count: 5, surfaces: ["kit"]),
         Literal(value: "12.5 semibold", count: 5, surfaces: ["Player pill", "Playlist", "Track"]),
-        Literal(value: "12 medium", count: 4, surfaces: ["kit"]),
         Literal(value: "12.5", count: 3, surfaces: ["Artist", "Track", "kit"]),
         Literal(value: "15", count: 3, surfaces: ["Full player", "Player pill", "Sidebar"]),
         Literal(value: "15 semibold", count: 3, surfaces: ["Full player", "kit"]),
@@ -306,9 +310,9 @@ enum CatalogInventory {
         Literal(value: "6", count: 15, surfaces: ["Player pill", "Playlist editing", "Profile", "Queue", "Track", "kit"]),
         Literal(value: "10", count: 12, surfaces: ["Activity", "Window shell", "kit"]),
         Literal(value: "12", count: 10, surfaces: ["Sign-in & captcha", "kit"]),
-        Literal(value: "4", count: 9, surfaces: ["Artist", "Full player", "Playlist", "Playlist editing", "Queue", "Track", "kit"]),
+        Literal(value: "4", count: 10, surfaces: ["Artist", "Full player", "Playlist", "Playlist editing", "Queue", "Track", "kit"]),
+        Literal(value: "8", count: 9, surfaces: ["Playlist editing", "Search", "Sidebar", "kit"]),
         Literal(value: "3", count: 7, surfaces: ["Artist", "kit"]),
-        Literal(value: "8", count: 7, surfaces: ["Playlist editing", "Search", "Sidebar", "kit"]),
         Literal(value: "16", count: 6, surfaces: ["kit"]),
         Literal(value: "22", count: 3, surfaces: ["Full player", "Welcome"]),
         Literal(value: "5", count: 3, surfaces: ["Activity", "kit"]),
@@ -318,7 +322,7 @@ enum CatalogInventory {
     ]
 
     static let namedColors: [Literal] = [
-        Literal(value: ".secondary", count: 86, surfaces: ["Activity", "Artist", "Home", "Library", "Library collections", "Likes", "Output picker", "Player pill", "Playlist", "Playlist editing", "Profile", "Queue", "Search", "Settings", "Sidebar", "Sign-in & captcha", "Speed control", "Track", "Welcome", "Window shell", "kit"]),
+        Literal(value: ".secondary", count: 87, surfaces: ["Activity", "Artist", "Home", "Library", "Library collections", "Likes", "Output picker", "Player pill", "Playlist", "Playlist editing", "Profile", "Queue", "Search", "Settings", "Sidebar", "Sign-in & captcha", "Speed control", "Track", "Welcome", "Window shell", "kit"]),
         Literal(value: ".white", count: 32, surfaces: ["Artist", "Full player", "Player pill", "Playlist", "Queue", "Track", "kit"]),
         Literal(value: ".tertiary", count: 23, surfaces: ["Activity", "Artist", "Library", "Playlist editing", "Queue", "Search", "Sidebar", "Track", "Welcome", "kit"]),
         Literal(value: "Color.black", count: 20, surfaces: ["Artist", "Full player", "Player pill", "Playlist", "Queue", "kit"]),
@@ -329,11 +333,11 @@ enum CatalogInventory {
         Literal(value: ".primary", count: 5, surfaces: ["Player pill", "Sidebar", "kit"]),
         Literal(value: "Color.scOrange", count: 5, surfaces: ["Sign-in & captcha", "kit"]),
         Literal(value: "Color.secondary", count: 5, surfaces: ["kit"]),
+        Literal(value: "NSColor.windowBackgroundColor", count: 4, surfaces: ["Queue", "kit"]),
         Literal(value: ".black", count: 3, surfaces: ["Artist", "Track", "kit"]),
         Literal(value: ".orange", count: 3, surfaces: ["Profile", "Window shell"]),
         Literal(value: ".red", count: 3, surfaces: ["Playlist editing", "Profile"]),
         Literal(value: "NSColor.labelColor", count: 3, surfaces: ["Player pill", "Queue"]),
-        Literal(value: "NSColor.windowBackgroundColor", count: 3, surfaces: ["Queue", "kit"]),
         Literal(value: ".nimbusBone", count: 2, surfaces: ["kit"]),
         Literal(value: ".nimbusInk", count: 1, surfaces: ["kit"]),
         Literal(value: "Color.iterative", count: 1, surfaces: ["kit"]),
@@ -398,12 +402,12 @@ enum CatalogInventory {
     ]
 
     static let paddings: [Literal] = [
+        Literal(value: ".horizontal, 14", count: 9, surfaces: ["Queue", "Welcome", "Window shell", "kit"]),
         Literal(value: ".horizontal, 8", count: 9, surfaces: ["Output picker", "Playlist editing", "Sidebar", "Track", "kit"]),
-        Literal(value: ".horizontal, 14", count: 8, surfaces: ["Queue", "Welcome", "Window shell", "kit"]),
         Literal(value: ".top, 10", count: 7, surfaces: ["Library collections", "Player pill", "Playlist", "Track", "Window shell", "kit"]),
         Literal(value: ".vertical, 4", count: 7, surfaces: ["Artist", "Output picker", "Track", "kit"]),
+        Literal(value: "6", count: 7, surfaces: ["Activity", "Search", "kit"]),
         Literal(value: ".vertical, 10", count: 6, surfaces: ["Player pill", "Queue", "Track", "Welcome", "Window shell"]),
-        Literal(value: "6", count: 6, surfaces: ["Activity", "Search", "kit"]),
         Literal(value: ".vertical, 16", count: 5, surfaces: ["Artist", "Playlist editing", "Search"]),
         Literal(value: ".bottom, 2", count: 4, surfaces: ["Library", "Library collections", "Sidebar"]),
         Literal(value: ".horizontal, 10", count: 4, surfaces: ["Playlist", "Search", "Sidebar"]),
@@ -466,7 +470,7 @@ enum CatalogInventory {
 
     static let spacings: [Literal] = [
         Literal(value: "12", count: 45, surfaces: ["Activity", "Artist", "Full player", "Home", "Library", "Library collections", "Likes", "Profile", "Search", "Settings", "Speed control", "Track", "kit"]),
-        Literal(value: "8", count: 35, surfaces: ["Activity", "Artist", "Library", "Output picker", "Player pill", "Playlist", "Playlist editing", "Queue", "Search", "Sidebar", "Track", "kit"]),
+        Literal(value: "8", count: 36, surfaces: ["Activity", "Artist", "Library", "Output picker", "Player pill", "Playlist", "Playlist editing", "Queue", "Search", "Sidebar", "Track", "kit"]),
         Literal(value: "2", count: 33, surfaces: ["Activity", "Library", "Library collections", "Output picker", "Playlist", "Playlist editing", "Profile", "Queue", "Settings", "Sidebar", "Track", "Welcome", "kit"]),
         Literal(value: "0", count: 25, surfaces: ["Activity", "Artist", "Home", "Library collections", "Player pill", "Playlist editing", "Profile", "Queue", "Search", "Track", "Welcome", "kit"]),
         Literal(value: "10", count: 25, surfaces: ["Full player", "Likes", "Output picker", "Player pill", "Playlist", "Playlist editing", "Profile", "Queue", "Sidebar", "Track", "Window shell", "kit"]),
@@ -479,8 +483,8 @@ enum CatalogInventory {
         Literal(value: "5", count: 9, surfaces: ["Artist", "Profile", "Track", "kit"]),
         Literal(value: "18", count: 7, surfaces: ["Full player", "Library collections", "Likes", "Playlist editing", "Search"]),
         Literal(value: "16", count: 6, surfaces: ["Artist", "Player pill", "Welcome", "kit"]),
+        Literal(value: "1", count: 5, surfaces: ["Full player", "Player pill", "Playlist", "Playlist editing", "kit"]),
         Literal(value: "24", count: 5, surfaces: ["Following", "Profile lists", "Search", "kit"]),
-        Literal(value: "1", count: 4, surfaces: ["Full player", "Player pill", "Playlist", "Playlist editing"]),
         Literal(value: "28", count: 4, surfaces: ["Playlist", "Profile", "Track", "kit"]),
         Literal(value: "32", count: 3, surfaces: ["Artist"]),
         Literal(value: "34", count: 3, surfaces: ["Artist", "Home"]),
@@ -495,14 +499,15 @@ enum CatalogInventory {
         Literal(value: "snappy 0.18s", count: 5, surfaces: ["Full player", "Player pill", "Queue"]),
         Literal(value: "easeOut 0.12s", count: 4, surfaces: ["Full player", "Player pill", "Speed control", "kit"]),
         Literal(value: "snappy 0.14s", count: 4, surfaces: ["Track", "kit"]),
+        Literal(value: "snappy 0.15s", count: 3, surfaces: ["Library", "Queue", "kit"]),
         Literal(value: "spring 0.5s", count: 3, surfaces: ["Full player"]),
         Literal(value: "easeIn 0.2s", count: 2, surfaces: ["Full player"]),
         Literal(value: "easeInOut 0.35s", count: 2, surfaces: ["Full player"]),
         Literal(value: "easeInOut 0.6s", count: 2, surfaces: ["Full player", "Player pill"]),
         Literal(value: "easeOut 0.25s", count: 2, surfaces: ["Genre", "kit"]),
         Literal(value: "easeOut 0.3s", count: 2, surfaces: ["Full player"]),
-        Literal(value: "snappy 0.15s", count: 2, surfaces: ["Library", "kit"]),
         Literal(value: "snappy 0.16s", count: 2, surfaces: ["Player pill", "kit"]),
+        Literal(value: "snappy 0.2s", count: 2, surfaces: ["Queue"]),
         Literal(value: "easeIn 0.15s", count: 1, surfaces: ["Full player"]),
         Literal(value: "easeIn 0.18s", count: 1, surfaces: ["Full player"]),
         Literal(value: "easeIn 0.3s", count: 1, surfaces: ["Full player"]),
@@ -513,7 +518,6 @@ enum CatalogInventory {
         Literal(value: "easeOut 0.35s", count: 1, surfaces: ["Full player"]),
         Literal(value: "smooth 0.3s", count: 1, surfaces: ["Home"]),
         Literal(value: "snappy 0.22s", count: 1, surfaces: ["Player pill"]),
-        Literal(value: "snappy 0.2s", count: 1, surfaces: ["Queue"]),
         Literal(value: "snappy 0.35s", count: 1, surfaces: ["Full player"]),
         Literal(value: "snappy 0.3s", count: 1, surfaces: ["kit"]),
         Literal(value: "snappy 0.42s", count: 1, surfaces: ["Player pill"]),

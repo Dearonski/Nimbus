@@ -31,7 +31,7 @@ struct TrackCard: View {
             }
         }
         .help(track.lockNote ?? "")
-        .trackContextMenu(track, player: player)
+        .trackActions(track, player: player)
     }
 
     private func play() {

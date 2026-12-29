@@ -45,6 +45,7 @@ struct SidebarNav: View {
     /// while you are in it: a track opened from Likes is no longer Likes.
     var highlighted: LibrarySection?
     var onSelect: (LibrarySection) -> Void = { _ in }
+    var onDrop: (SCTrack, LibrarySection) -> Void = { _, _ in }
 
     var body: some View {
         ScrollView {
@@ -62,6 +63,7 @@ struct SidebarNav: View {
 
                 ForEach(LibrarySection.libraryCases) { item in
                     SidebarRow(item: item, selection: $section, highlighted: highlighted, onSelect: onSelect)
+                        .modifier(SidebarTrackDrop(item: item, onDrop: onDrop))
                 }
             }
             .padding(.horizontal, 10)
@@ -116,6 +118,27 @@ struct SidebarRow: View {
     }
 }
 
+private struct SidebarTrackDrop: ViewModifier {
+    let item: LibrarySection
+    let onDrop: (SCTrack, LibrarySection) -> Void
+
+    @State private var isTargeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(.tint, lineWidth: 2)
+                    .opacity(isTargeted ? 1 : 0)
+            }
+            .onDrop(of: item == .likes || item == .playlists ? [TrackDrag.type] : [], isTargeted: $isTargeted) {
+                guard let track = TrackDrag.take($0) else { return false }
+                onDrop(track, item)
+                return true
+            }
+    }
+}
+
 struct AccountRow: View {
     let model: AppModel
     // A step in the history, as a sidebar row is: setting the section did nothing from a page already inside it.
@@ -162,7 +185,8 @@ struct SidebarColumn: View {
     @Bindable var shell: ShellState
 
     var body: some View {
-        SidebarNav(section: $shell.section, highlighted: shell.shown as? LibrarySection, onSelect: shell.select)
+        SidebarNav(section: $shell.section, highlighted: shell.shown as? LibrarySection, onSelect: shell.select,
+                   onDrop: dropped)
             // Measured off App Store's sidebar field: 28 points tall, 8 below the titlebar, 18 above the first row.
             .safeAreaInset(edge: .top, spacing: 14) {
                 SidebarSearch(model: model, shell: shell)
@@ -184,6 +208,15 @@ struct SidebarColumn: View {
             .task { model.library.loadMe() }
             .task { model.library.loadTrackStateIfNeeded() }
             .task { await model.restoreSession() }
+    }
+
+    private func dropped(_ track: SCTrack, on section: LibrarySection) {
+        guard section == .playlists else {
+            if !model.library.isLiked(track) { model.library.toggleLike(track) }
+            return
+        }
+        // A menu runs its own event loop, and the drag has to end first.
+        Task { PlaylistAdding.choose(for: track, in: model.library, player: model.player) }
     }
 }
 

@@ -129,7 +129,7 @@ private struct RelatedRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .trackContextMenu(track, player: model.player)
+        .trackActions(track, player: model.player)
     }
 }
 

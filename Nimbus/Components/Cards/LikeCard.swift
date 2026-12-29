@@ -38,7 +38,7 @@ struct LikeCard: View {
             waveformStrip
             actionRow
         }
-        .trackContextMenu(track, player: player)
+        .trackActions(track, player: player)
         .task(id: track.id) {
             guard let library else { return }
             await comments.load(track, api: library.api)

@@ -175,6 +175,6 @@ private struct SetTrackLine: View {
         .onScrollSafeHover { hovering = $0 }
         .onTapGesture(count: 2) { Task { await queue.start(track, on: player) } }
         .help(track.lockNote ?? "")
-        .trackContextMenu(track, player: player)
+        .trackActions(track, player: player)
     }
 }
