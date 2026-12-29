@@ -18,6 +18,8 @@ final class MainWindowController: NSWindowController {
     private var shell: Shell?
     private var activityPolling: Task<Void, Never>?
     private var activityPopover: NSPopover?
+    private var waitingLink: URL?
+    private var linkOpening: Task<Void, Never>?
 
     init(model: AppModel) {
         self.model = model
@@ -115,6 +117,30 @@ final class MainWindowController: NSWindowController {
         toolbar.onActivity = { [weak self] item in self?.toggleActivity(from: item) }
         activityPolling = Task { [activity = model.library.activity] in await activity.keepFresh() }
         followActivity()
+        if let waitingLink { open(waitingLink) }
+    }
+
+    // MARK: - Links
+
+    // Signed out, the link waits for the shell that follows the sign-in.
+    func open(_ link: URL) {
+        guard let state = shell?.state else {
+            waitingLink = link
+            return
+        }
+        waitingLink = nil
+        linkOpening?.cancel()
+        let model = model
+        linkOpening = Task { [weak state] in
+            let item = await SoundCloudLink.resolve(link, api: model.api)
+            guard !Task.isCancelled else { return }
+            switch item {
+            case .track(let track): state?.reveal(track)
+            case .user(let user): state?.reveal(user)
+            case .playlist(let playlist): state?.reveal(playlist)
+            case nil: model.player.report("Couldn't open this link")
+            }
+        }
     }
 
     // The title and the toolbar's pair follow the history.
@@ -189,7 +215,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
+        NSApp.servicesProvider = self
         showMainWindow()
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        DockMenu.make(model: model) { [weak self] in
+            guard let self, let track = model.player.currentTrack else { return }
+            showMainWindow()
+            NSApp.activate()
+            model.shell?.reveal(track)
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let link = urls.lazy.compactMap(SoundCloudLink.url(fromAppLink:)).first else { return }
+        open(link)
+    }
+
+    // Named by `NSMessage` in Nimbus-Info.plist: the Services menu's "Open in Nimbus".
+    @objc func openInNimbus(_ pasteboard: NSPasteboard, userData: String,
+                            error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        let text = pasteboard.string(forType: .URL) ?? pasteboard.string(forType: .string) ?? ""
+        guard let link = SoundCloudLink.url(in: text) else {
+            error.pointee = "This isn't a SoundCloud link."
+            return
+        }
+        open(link)
+    }
+
+    private func open(_ link: URL) {
+        showMainWindow()
+        NSApp.activate()
+        main?.open(link)
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,

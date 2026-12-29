@@ -52,6 +52,14 @@ final class ShellState {
     }
 
     func open(_ object: AnyHashable) { pages?.open(object) }
+
+    // A page asked for from outside the window: whatever covers the pages would hide it.
+    func reveal(_ object: AnyHashable) {
+        viewer.dismiss()
+        if fullPlayer.isOpen { fullPlayer.close() }
+        open(object)
+    }
+
     func goBack() { pages?.goBack() }
     func goForward() { pages?.goForward() }
 

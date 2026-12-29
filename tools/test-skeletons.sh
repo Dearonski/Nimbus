@@ -13,6 +13,9 @@ TEST_RUNNER_CFFIXED_USER_HOME="$work/home" xcodebuild test -project Nimbus.xcode
     -parallel-testing-enabled NO -only-testing:NimbusTests/SkeletonSizeTests CODE_SIGNING_ALLOWED=NO \
     > "$work/log.txt" 2>&1
 code=$?
+# Otherwise macOS may hand a `nimbus://` link to this copy, which has no session.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+    -u "$work/dd/Build/Products/Debug/Nimbus.app" 2>/dev/null
 grep -E '\.swift:.*error: |↳ .*(live [0-9]|laid out)|✔ Test run|✘ Test run|\*\* TEST' "$work/log.txt"
 (( code )) && echo "Full log: $work/log.txt"
 exit $code
