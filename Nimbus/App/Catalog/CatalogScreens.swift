@@ -221,8 +221,6 @@ private struct CatalogScreen: View {
     }
 }
 
-#endif
-
 // A TabView outside the Settings scene draws the old boxed tabs, so the window's toolbar tabs are drawn here.
 private struct CatalogSettingsWindow: View {
     let settings: SettingsView
@@ -269,3 +267,4 @@ private struct CatalogTrafficLights: View {
         }
     }
 }
+#endif
