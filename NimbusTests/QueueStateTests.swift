@@ -35,6 +35,22 @@ struct QueueStateTests {
         #expect(state.pendingIDs.isEmpty)
     }
 
+    #if DEBUG
+    @MainActor
+    @Test func previousStartsTheFirstTrackOver() async {
+        let player = PlayerEngine(api: SoundCloudAPI(connection: .lost), sessions: .discarding, isSandboxed: true)
+        #expect(!player.canGoPrevious)
+        player.seedForPreview(Self.tracks(1...3))
+        for position in [1.0, 170] {
+            player.seek(to: position)
+            #expect(player.canGoPrevious)
+            await player.previous()
+            #expect(player.currentTime == 0)
+            #expect(player.currentIndex == 0)
+        }
+    }
+    #endif
+
     @Test func installDropsRepeatedIDs() {
         let state = Self.installed([1, 2, 2, 3, 1])
         #expect(state.tracks.map(\.id) == [1, 2, 3])

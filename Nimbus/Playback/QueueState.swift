@@ -32,10 +32,6 @@ nonisolated struct QueueState: Sendable {
         currentIndex + 1 < tracks.count || !pendingIDs.isEmpty || repeatMode == .all
     }
 
-    var canGoBack: Bool {
-        !tracks.isEmpty && (currentIndex > 0 || !leadingIDs.isEmpty || repeatMode == .all)
-    }
-
     // MARK: - A new collection
 
     struct Install: Sendable {

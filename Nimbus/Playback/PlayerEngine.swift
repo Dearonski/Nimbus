@@ -217,7 +217,8 @@ final class PlayerEngine {
     }
 
     var canGoNext: Bool { !queue.isEmpty && (state.hasTrackAhead || autoplayRelated) }
-    var canGoPrevious: Bool { state.canGoBack }
+    // With nothing behind it, Previous still starts the track over.
+    var canGoPrevious: Bool { !queue.isEmpty }
 
     // MARK: - Queue control
 
@@ -320,6 +321,7 @@ final class PlayerEngine {
         } else if repeatMode == .all {
             state.currentIndex = queue.count - 1
         } else {
+            seek(to: 0)
             return
         }
         await playCurrent()
