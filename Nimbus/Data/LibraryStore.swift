@@ -364,7 +364,7 @@ final class LibraryStore {
     func recordPlay(_ track: SCTrack, context: PlayContext?) {
         lastPlayAt = .now
         historyPlayedAt[track.id] = .now
-        if case .set(let urn) = context { recordContext(urn, track: track) }
+        if let urn = context?.urn { recordContext(urn, track: track) }
         // Moving the row while playing through history would reshuffle the list being played.
         guard context != .history, history.pagesLoaded > 0 else { return }
         history.moveToTop(track)
@@ -372,11 +372,11 @@ final class LibraryStore {
 
     func playedAt(_ track: SCTrack) -> Date? { historyPlayedAt[track.id] }
 
-    // The player's events only file the track; the set it played from is told apart, as the site does.
+    // The player's events only file the track; the set or artist it played from is told apart, as the site does.
     private func recordContext(_ urn: String, track: SCTrack) {
         var known = false
         recentContextList.edit { contexts in
-            guard let index = contexts.firstIndex(where: { $0.playlistURN == urn }) else { return }
+            guard let index = contexts.firstIndex(where: { $0.urn == urn }) else { return }
             known = true
             contexts.insert(contexts.remove(at: index), at: 0)
         }

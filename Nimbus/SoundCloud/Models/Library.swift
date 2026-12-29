@@ -110,8 +110,11 @@ nonisolated enum RecentContext: Sendable, Identifiable {
         }
     }
 
-    var playlistURN: String? {
-        if case .playlist(let playlist) = self { playlist.urn } else { nil }
+    var urn: String? {
+        switch self {
+        case .playlist(let playlist): playlist.urn
+        case .artist(let user): PlayContext.artist(id: user.id).urn
+        }
     }
 }
 

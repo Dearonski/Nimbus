@@ -79,7 +79,7 @@ struct ProfileListView: View {
     }
 
     private var likeRows: some View {
-        let queue = PlayQueue.exactly(likedTracks)
+        let queue = PlayQueue.exactly(likedTracks, context: .artist(id: list.user.id))
         return CardCollection(items: likes?.items ?? [],
                               rows: .measured(by: Self.heightVariant(of:), token: metrics.listArtwork),
                               insets: NSEdgeInsets(top: 20, left: gutter, bottom: 20, right: gutter),

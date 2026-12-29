@@ -4,7 +4,7 @@ extension SCWrite {
     // Route `playHistoryClear` in the web bundle (20.12.2026); the site's "Clear all history" sends it.
     static let clearPlayHistory = SCWrite.delete("/me/play-history")
 
-    // Route `playHistoryAdd`: the site posts it a second into each track, naming the set it plays from.
+    // Route `playHistoryAdd`: the site posts it a second into each track, naming the set or artist it plays from.
     static func playedFrom(_ contextURN: String, track id: Int) -> Self {
         let body = ["context_urn": contextURN, "track_urn": "soundcloud:tracks:\(id)"]
         let json = (try? JSONSerialization.data(withJSONObject: body)).map { String(decoding: $0, as: UTF8.self) }

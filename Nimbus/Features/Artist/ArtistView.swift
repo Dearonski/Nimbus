@@ -271,10 +271,11 @@ struct ArtistView: View {
                 .padding(.bottom, -12)
         case .post(let item, let pinned):
             let source = pinned ? page.spotlight : tab == .reposts ? page.reposts : page.allPages.items
-            StreamItemView(item: item, model: model, queue: .exactly(tracks(in: source)))
+            StreamItemView(item: item, model: model, queue: .exactly(tracks(in: source), context: .artist(id: user.id)))
         case .track(let track):
             LikeCard(track: track, player: model.player,
-                     queue: .exactly(tab == .popular ? page.popular : page.trackPages.items))
+                     queue: .exactly(tab == .popular ? page.popular : page.trackPages.items,
+                                     context: .artist(id: user.id)))
                 // A post's own inset, so a card sits at the same height in every tab instead of jumping 4 pt.
                 .padding(.vertical, 4)
         case .set(let playlist):

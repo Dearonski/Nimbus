@@ -1,9 +1,20 @@
 import Foundation
 
-enum PlayContext: Equatable {
+nonisolated enum PlayContext: Equatable {
     // Playing through history must not reshuffle the list on screen as each track starts.
     case history
     case set(urn: String)
+    // Anything played from an artist's page: their posts, tracks, reposts and likes.
+    case artist(id: Int)
+
+    // What Recently Played files the play under, as the site names it.
+    var urn: String? {
+        switch self {
+        case .history: nil
+        case .set(let urn): urn
+        case .artist(let id): "soundcloud:users:\(id)"
+        }
+    }
 }
 
 /// What a queue is made of. `PlayerEngine` installs nothing else, so a screen cannot start playback
